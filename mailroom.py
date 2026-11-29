@@ -36,6 +36,7 @@ def main() -> None:
     if command == "subscribers":
         subscribers = load_subscribers("data/subscribers.csv")
         print(f"Total: {len(subscribers)}")
+        print(f"Consented: {count_consented(subscribers)}")
         counts = count_by_group(subscribers)
         for group in counts:
             print(f"  {group}: {counts[group]}")
