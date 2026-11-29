@@ -37,6 +37,15 @@ def subscribers_since(subscribers: list[dict], days: int, run_date: date) -> lis
     return result
 
 
+def subscribers_from(subscribers: list[dict], since_date: date, run_date: date) -> list[dict]:
+    result: list[dict] = []
+    for row in subscribers:
+        joined = date.fromisoformat(row["joined_on"])
+        if joined >= since_date and joined <= run_date:
+            result.append(row)
+    return result
+
+
 def next_send_date(run_date: date) -> date:
     if run_date.month == 12:
         first_of_next = date(run_date.year + 1, 1, 1)
@@ -56,6 +65,7 @@ def main() -> None:
     command = sys.argv[1]
     run_date = date.today()
     since_days = 0
+    since_date = ""
 
     i = 2
     while i < len(sys.argv):
@@ -65,12 +75,18 @@ def main() -> None:
         elif sys.argv[i] == "--since-days":
             since_days = int(sys.argv[i + 1])
             i = i + 2
+        elif sys.argv[i] == "--since":
+            since_date = sys.argv[i + 1]
+            i = i + 2
         else:
             i = i + 1
 
     if command == "subscribers":
         subscribers = load_subscribers("data/subscribers.csv")
-        if since_days > 0:
+        if since_date != "":
+            subscribers = subscribers_from(subscribers, date.fromisoformat(since_date), run_date)
+            print(f"Since {since_date} (to {run_date}): {len(subscribers)}")
+        elif since_days > 0:
             subscribers = subscribers_since(subscribers, since_days, run_date)
             print(f"Since {since_days} days (from {run_date}): {len(subscribers)}")
         else:
