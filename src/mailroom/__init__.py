@@ -1,2 +1,35 @@
+import csv
+import sys
+
+
+def load_subscribers(path: str) -> list[dict]:
+    with open(path) as f:
+        return list(csv.DictReader(f))
+
+
+def count_by_group(subscribers: list[dict]) -> dict:
+    counts: dict = {}
+    for row in subscribers:
+        group = row["group"]
+        if group in counts:
+            counts[group] = counts[group] + 1
+        else:
+            counts[group] = 1
+    return counts
+
+
 def main() -> None:
-    print("Hello from mailroom!")
+    if len(sys.argv) < 2:
+        print("Usage: mailroom <command>")
+        return
+
+    command = sys.argv[1]
+
+    if command == "subscribers":
+        subscribers = load_subscribers("data/subscribers.csv")
+        print(f"Total: {len(subscribers)}")
+        counts = count_by_group(subscribers)
+        for group in counts:
+            print(f"  {group}: {counts[group]}")
+    else:
+        print(f"Unknown command: {command}")

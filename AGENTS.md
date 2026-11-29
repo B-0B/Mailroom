@@ -8,6 +8,10 @@
 - Commit and push after every step.
 - Commit messages must say which step is being completed (e.g. "Step 2: add subscriber list").
 
+## Behaviors
+
+- Checks first. I give the expected answers, you write them as checks, show them failing, then write the code.
+
 ## How I learn
 
 - I am new to Python. I have completed up to 13.8 of https://agentfactory.panaversity.org/building-ai-workers/programming-fundamentals/ and I update this number as I learn.
