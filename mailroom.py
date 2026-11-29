@@ -18,6 +18,14 @@ def count_by_group(subscribers: list[dict]) -> dict:
     return counts
 
 
+def count_consented(subscribers: list[dict]) -> int:
+    count = 0
+    for row in subscribers:
+        if row["consent"] != "":
+            count = count + 1
+    return count
+
+
 def main() -> None:
     if len(sys.argv) < 2:
         print("Usage: mailroom <command>")
