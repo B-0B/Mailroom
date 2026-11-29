@@ -6,7 +6,7 @@
 - Use uv for everything.
 - Never use a real person's email address. Use @example.com, and @resend.dev for practice sends.
 - Commit and push after every step.
-- Commit messages must say which step is being completed (e.g. "Step 2: add subscriber list").
+- Every commit message starts with "Step N:", where N is the step in How I learn. Never guess or count steps yourself.
 - Never read today's date inside the logic. Pass the run date in.
 
 ## Behaviors
