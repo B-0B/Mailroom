@@ -32,7 +32,7 @@ def subscribers_since(subscribers: list[dict], days: int, run_date: date) -> lis
     result: list[dict] = []
     for row in subscribers:
         joined = date.fromisoformat(row["joined_on"])
-        if joined >= cutoff:
+        if joined >= cutoff and joined <= run_date:
             result.append(row)
     return result
 

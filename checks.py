@@ -13,6 +13,10 @@ assert counts["tea-curious"] == 8, f"Expected 8 tea-curious, got {counts['tea-cu
 
 assert count_consented(subscribers) == 24, f"Expected 24 consented, got {count_consented(subscribers)}"
 
+run_date_oct = date(2026, 10, 25)
+recent_oct = subscribers_since(subscribers, 30, run_date_oct)
+assert len(recent_oct) == 7, f"Expected 7 since 30 days of Oct 25, got {len(recent_oct)}"
+
 run_date_nov = date(2026, 11, 20)
 recent = subscribers_since(subscribers, 30, run_date_nov)
 assert len(recent) == 7, f"Expected 7 since 30 days, got {len(recent)}"
