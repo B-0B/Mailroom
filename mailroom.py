@@ -33,3 +33,7 @@ def main() -> None:
             print(f"  {group}: {counts[group]}")
     else:
         print(f"Unknown command: {command}")
+
+
+if __name__ == "__main__":
+    main()
