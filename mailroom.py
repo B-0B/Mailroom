@@ -3,7 +3,7 @@ import sys
 
 
 def load_subscribers(path: str) -> list[dict]:
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         return list(csv.DictReader(f))
 
 
