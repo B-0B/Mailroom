@@ -6,6 +6,7 @@
 - Use uv for everything.
 - Never use a real person's email address. Use @example.com, and @resend.dev for practice sends.
 - Commit and push after every step.
+- Commit messages must say which step is being completed (e.g. "Step 2: add subscriber list").
 
 ## How I learn
 
