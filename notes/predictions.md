@@ -1,0 +1,1 @@
+Step 1: Newsletter name: Aqura Solutions Newsletter, for Aqura Solutions software house.
