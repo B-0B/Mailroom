@@ -11,7 +11,7 @@
 
 ## Behaviors
 
-- Checks first. I give the expected answers, you write them as checks, show them failing, then write the code.
+- Tests first. I give the expected answers, you write them as pytest tests in test_mailroom.py, show them failing, then write the code.
 - When something breaks, show me the full error before changing anything.
 
 ## How I learn
