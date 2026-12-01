@@ -4,3 +4,4 @@ Step 2: 21 October is included in the last 30 days because 20 Nov - 30 days is 2
 Step 2 (Modify): --since 2026-10-01, run date 2026-11-19, both days included: 12 people.
 Step 3: Will crash, telling of a date that does not exist. Subscribers from function.
 Step 3 (Modified): Will crash, telling of "joined_on" error not found.Subscribers since function, line 34.
+Step 4: Total: 8; total subscribers: 1, group count: 3, consent: redundant as only who give consent are to be recorded, run date oct 25th: 1, run date oct 1st to nov 19th: 1, run date nov 20th: redundant, 2 next send dates: 2. 
