@@ -81,6 +81,37 @@ def check_subject(issue_text: str) -> list[str]:
     return problems
 
 
+def check_issue(issue_text: str) -> list[str]:
+    problems = check_subject(issue_text)
+    lines = issue_text.split("\n")
+    preview_found = False
+    for line in lines:
+        if line.startswith("Preview:"):
+            preview = line[len("Preview:"):].strip()
+            if len(preview) > 90:
+                problems.append("Preview is longer than 90 characters")
+            preview_found = True
+            break
+    if "{{first_name}}" not in issue_text:
+        problems.append("Greeting with {{first_name}} is missing")
+    link_count = 0
+    for line in lines:
+        if "](http" in line:
+            link_count = link_count + 1
+    if link_count > 1:
+        problems.append("More than one link")
+    has_because = False
+    has_unsubscribe = False
+    for line in lines:
+        if line.startswith("You're getting this because"):
+            has_because = True
+        if "Unsubscribe: {{unsubscribe_url}}" in line:
+            has_unsubscribe = True
+    if not has_because or not has_unsubscribe:
+        problems.append("Footer is missing")
+    return problems
+
+
 def main() -> None:
     if len(sys.argv) < 2:
         print("Usage: mailroom <command>")
@@ -121,6 +152,19 @@ def main() -> None:
                 print(f"  {group}: {counts[group]}")
     elif command == "next-send":
         print(next_send_date(run_date))
+    elif command == "check":
+        if len(sys.argv) < 3:
+            print("Usage: mailroom check <issue-file>")
+            sys.exit(1)
+        with open(sys.argv[2]) as f:
+            text = f.read()
+        problems = check_issue(text)
+        if len(problems) == 0:
+            print("OK")
+        else:
+            for problem in problems:
+                print(problem)
+            sys.exit(1)
     else:
         print(f"Unknown command: {command}")
 
