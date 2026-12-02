@@ -1,5 +1,5 @@
 from datetime import date
-from mailroom import load_subscribers, count_by_group, count_consented, subscribers_since, subscribers_from, next_send_date, check_subject, check_issue
+from mailroom import load_subscribers, count_by_group, count_consented, subscribers_since, subscribers_from, next_send_date, check_subject, check_issue, check_issue_lines
 
 
 subscribers = load_subscribers("data/subscribers.csv")
@@ -135,3 +135,34 @@ def test_footer_missing():
 def test_no_greeting_and_no_footer():
     text = "Subject: Aqura Solutions now builds websites\nPreview: Short.\n\nHi there,\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n"
     assert check_issue(text) == ["Greeting with {{first_name}} is missing", "Footer is missing"]
+
+
+def test_preview_too_long_line_number():
+    text = "Subject: Aqura Solutions now builds websites\nPreview: Fast, modern websites for small businesses. Founding clients get the first month free, now.\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
+    results = check_issue_lines(text)
+    assert results[0][0] == 2
+
+
+def test_greeting_missing_line_number():
+    text = "Subject: Aqura Solutions now builds websites\nPreview: Short.\n\nHi there,\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
+    results = check_issue_lines(text)
+    assert results[0][0] == 4
+
+
+def test_two_links_line_number():
+    text = "Subject: Aqura Solutions now builds websites\nPreview: Short.\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n[Our work](http://aqura.example/portfolio)\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
+    results = check_issue_lines(text)
+    assert results[0][0] == 9
+
+
+def test_footer_missing_line_number():
+    text = "Subject: Aqura Solutions now builds websites\nPreview: Short.\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n"
+    results = check_issue_lines(text)
+    assert results[0][0] == 9
+
+
+def test_no_greeting_and_no_footer_line_numbers():
+    text = "Subject: Aqura Solutions now builds websites\nPreview: Short.\n\nHi there,\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n"
+    results = check_issue_lines(text)
+    assert results[0][0] == 4
+    assert results[1][0] == 9
