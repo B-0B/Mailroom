@@ -92,7 +92,7 @@ def test_subject_not_at_start():
 
 
 def test_issue_01_no_problems():
-    with open("issues/issue-01.md") as f:
+    with open("issues/issue-01.md", encoding="utf-8") as f:
         text = f.read()
     assert check_issue(text) == []
 

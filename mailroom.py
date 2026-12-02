@@ -156,7 +156,7 @@ def main() -> None:
         if len(sys.argv) < 3:
             print("Usage: mailroom check <issue-file>")
             sys.exit(1)
-        with open(sys.argv[2]) as f:
+        with open(sys.argv[2], encoding="utf-8") as f:
             text = f.read()
         problems = check_issue(text)
         if len(problems) == 0:
