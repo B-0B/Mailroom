@@ -82,24 +82,34 @@ def check_subject(issue_text: str) -> list[str]:
 
 
 def check_issue(issue_text: str) -> list[str]:
-    problems = check_subject(issue_text)
+    problems: list[str] = []
     lines = issue_text.split("\n")
-    preview_found = False
-    for line in lines:
-        if line.startswith("Preview:"):
-            preview = line[len("Preview:"):].strip()
+    subject_line_num = 1
+    for i in range(len(lines)):
+        if lines[i].startswith("Subject:"):
+            subject_line_num = i + 1
+            break
+    for problem in check_subject(issue_text):
+        problems.append(f"Line {subject_line_num}: {problem}")
+    for i in range(len(lines)):
+        if lines[i].startswith("Preview:"):
+            preview = lines[i][len("Preview:"):].strip()
             if len(preview) > 90:
-                problems.append("Preview is longer than 90 characters")
-            preview_found = True
+                problems.append(f"Line {i + 1}: Preview is longer than 90 characters")
+            break
+    greeting_line_num = 0
+    for i in range(len(lines)):
+        if lines[i].startswith("Hi "):
+            greeting_line_num = i + 1
             break
     if "{{first_name}}" not in issue_text:
-        problems.append("Greeting with {{first_name}} is missing")
-    link_count = 0
-    for line in lines:
-        if "](http" in line:
-            link_count = link_count + 1
-    if link_count > 1:
-        problems.append("More than one link")
+        problems.append(f"Line {greeting_line_num}: Greeting with " + "{{first_name}} is missing")
+    link_lines: list[int] = []
+    for i in range(len(lines)):
+        if "](http" in lines[i]:
+            link_lines.append(i + 1)
+    if len(link_lines) > 1:
+        problems.append(f"Line {link_lines[1]}: More than one link")
     has_because = False
     has_unsubscribe = False
     for line in lines:
@@ -108,7 +118,7 @@ def check_issue(issue_text: str) -> list[str]:
         if "Unsubscribe: {{unsubscribe_url}}" in line:
             has_unsubscribe = True
     if not has_because or not has_unsubscribe:
-        problems.append("Footer is missing")
+        problems.append(f"Line {len(lines)}: Footer is missing")
     return problems
 
 
