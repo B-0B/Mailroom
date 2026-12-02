@@ -6,9 +6,14 @@ Step 3: Will crash, telling of a date that does not exist. Subscribers from func
 Step 3 (Modified): Will crash, telling of "joined_on" error not found.Subscribers since function, line 34.
 Step 4: Total: 8; total subscribers: 1, group count: 3, consent: redundant as only who give consent are to be recorded, run date oct 25th: 1, run date oct 1st to nov 19th: 1, run date nov 20th: redundant, 2 next send dates: 2.
 Step 4 (Modify): pytest message will be that assert of function test_total_is_24 failed. Expeceted 25 got 24.
-Step 5: Case 1; Aqura Solutions is starting a web service. | Expectation; No problems
-Case 2; Aqura Solutions is starting a web creation service | Expectation; no problems (50 is allowed)
-Case 3; Aqura Solutions is starting a web creation service. | Expectation; one problem (too long)
-Case 4; Empty subject, 'Subject:' with nothing after it. | Expectation; one problem (empty)
-Case 5; A subject of only spaces, 'Subject:            ' | Expectation; one problem (empty)
-Case 6; No 'Subject:' line at all | Expectation; one problem (missing)
+Step 5: 
+        Case 1; Aqura Solutions is starting a web service. | Expectation; No problems
+        Case 2; Aqura Solutions is starting a web creation service | Expectation; no problems (50 is allowed)
+        Case 3; Aqura Solutions is starting a web creation service. | Expectation; one problem (too long)
+        Case 4; Empty subject, 'Subject:' with nothing after it. | Expectation; one problem (empty)
+        Case 5; A subject of only spaces, 'Subject:            ' | Expectation; one problem (empty)
+        Case 6; No 'Subject:' line at all | Expectation; one problem (missing)
+Step 5 (Modify): 
+        Case 7; Two Subject lines: 'Subject: Aqura Solutions is starting a web service.' then 'Subject: Aqura Solutions now builds websites' | Expectation; one problem ("More than one Subject line")
+        Case 8; 'Subject:' inside the subject text 'Aqura Solutions Subject: is starting a web service.' instead of before it | Expectation; one problem (Subject line is missing at the start, the same message as case 6.)
+I think the test for case 7 fails because the code stops at the first Subject line it finds and never sees the second one, so it will say no problems
