@@ -1,16 +1,16 @@
-Subject: The Steep Club opens Monday
-Preview: Your monthly tea box, chosen by our blenders. Founding members get the first box free.
+Subject: Aqura Solutions now builds websites
+Preview: Fast, modern websites for small businesses. Founding clients get the first month free.
 
 Hi {{first_name}},
 
-You joined our waitlist because you love good tea. On Monday, The Steep Club opens: a box of three loose-leaf teas each month, picked by our blenders and sent to your door.
+You joined our waitlist because you want a better home for your business online. This month, Aqura Solutions opens its new web service: we design, build and look after your website, so you can focus on your work.
 
-As a founding member, your first box is on us. Pick your teas, skip a month whenever you like, and cancel in two clicks.
+As a founding client, your first month is on us. Tell us what you need, see a first design within a week, and change your plan whenever you like.
 
-[Join The Steep Club](https://kettlebird.example/steep-club)
+[Book a free call](https://aqura.example/web-service)
 
-Steep well,
-The Kettlebird Tea team
+Best regards,
+The Aqura Solutions team
 
-You're getting this because you joined the Kettlebird Tea waitlist.
-Kettlebird Tea, {{company_address}} · Unsubscribe: {{unsubscribe_url}}
+You're getting this because you joined the Aqura Solutions waitlist.
+Aqura Solutions, {{company_address}} · Unsubscribe: {{unsubscribe_url}}

@@ -57,6 +57,28 @@ def next_send_date(run_date: date) -> date:
     return day
 
 
+def check_subject(issue_text: str) -> list[str]:
+    problems: list[str] = []
+    lines = issue_text.split("\n")
+    subject_line = ""
+    found = False
+    for line in lines:
+        if line.startswith("Subject:"):
+            subject_line = line
+            found = True
+            break
+    if not found:
+        problems.append("Subject line is missing")
+        return problems
+    subject = subject_line[len("Subject:"):].strip()
+    if subject == "":
+        problems.append("Subject is empty")
+        return problems
+    if len(subject) > 50:
+        problems.append("Subject is longer than 50 characters")
+    return problems
+
+
 def main() -> None:
     if len(sys.argv) < 2:
         print("Usage: mailroom <command>")

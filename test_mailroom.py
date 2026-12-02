@@ -1,5 +1,5 @@
 from datetime import date
-from mailroom import load_subscribers, count_by_group, count_consented, subscribers_since, subscribers_from, next_send_date
+from mailroom import load_subscribers, count_by_group, count_consented, subscribers_since, subscribers_from, next_send_date, check_subject
 
 
 subscribers = load_subscribers("data/subscribers.csv")
@@ -49,3 +49,33 @@ def test_next_send_after_nov_20_is_dec_7():
 
 def test_next_send_after_dec_7_is_jan_4():
     assert next_send_date(date(2026, 12, 7)) == date(2027, 1, 4)
+
+
+def test_subject_ok_42_chars():
+    text = "Subject: Aqura Solutions is starting a web service.\nPreview: test\n"
+    assert check_subject(text) == []
+
+
+def test_subject_ok_at_50_chars():
+    text = "Subject: Aqura Solutions is starting a web creation service\nPreview: test\n"
+    assert check_subject(text) == []
+
+
+def test_subject_too_long_51_chars():
+    text = "Subject: Aqura Solutions is starting a web creation service.\nPreview: test\n"
+    assert check_subject(text) == ["Subject is longer than 50 characters"]
+
+
+def test_subject_empty():
+    text = "Subject:\nPreview: test\n"
+    assert check_subject(text) == ["Subject is empty"]
+
+
+def test_subject_only_spaces():
+    text = "Subject:            \nPreview: test\n"
+    assert check_subject(text) == ["Subject is empty"]
+
+
+def test_subject_missing():
+    text = "Preview: test\n"
+    assert check_subject(text) == ["Subject line is missing"]

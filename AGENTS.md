@@ -12,6 +12,7 @@
 ## Behaviors
 
 - Tests first. I give the expected answers, you write them as pytest tests in test_mailroom.py, show them failing, then write the code.
+- I decide the test cases and their answers. Never change an expected answer to make a test pass.
 - When something breaks, show me the full error before changing anything.
 
 ## How I learn
