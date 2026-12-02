@@ -17,3 +17,14 @@ Step 5 (Modify):
         Case 7; Two Subject lines: 'Subject: Aqura Solutions is starting a web service.' then 'Subject: Aqura Solutions now builds websites' | Expectation; one problem ("More than one Subject line")
         Case 8; 'Subject:' inside the subject text 'Aqura Solutions Subject: is starting a web service.' instead of before it | Expectation; one problem (Subject line is missing at the start, the same message as case 6.)
 I think the test for case 7 fails because the code stops at the first Subject line it finds and never sees the second one, so it will say no problems
+Step 6:
+        Case 1; issues/issue-01.md exactly as it is | Expectation; no problems
+        Case 2; Preview of exactly 90 characters: 'Fast, modern websites for small businesses. Founding clients get the first month free now.' | Expectation; no problems
+        Case 3; Preview of exactly 91 characters: 'Fast, modern websites for small businesses. Founding clients get the first month free, now.' | Expectation; one problem ("Preview is longer than 90 characters")
+        Case 4; Greeting 'Hi {{first_name}},' (as in issue-01) | Expectation; no problems
+        Case 5; Greeting 'Hi there,' with no {{first_name}} anywhere | Expectation; one problem ("Greeting with {{first_name}} is missing")
+        Case 6; One link: [Book a free call](https://aqura.example/web-service) | Expectation; no problems
+        Case 7; Two links: the one above plus [Our work](http://aqura.example/portfolio) | Expectation; one problem ("More than one link")
+        Case 8; Footer lines removed (no "You're getting this because" line, no "Unsubscribe: {{unsubscribe_url}}" line) | Expectation; one problem ("Footer is missing")
+        Case 9; No greeting AND no footer | Expectation; two problems, in this order ("Greeting with {{first_name}} is missing", "Footer is missing")
+        Decisions: a link starting http:// still counts as a link. {{unsubscribe_url}} is not a link. A missing footer is one problem, not two.
