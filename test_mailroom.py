@@ -104,7 +104,7 @@ def test_preview_ok_at_90_chars():
 
 def test_preview_too_long_91_chars():
     text = "Subject: Aqura Solutions now builds websites\nPreview: Fast, modern websites for small businesses. Founding clients get the first month free, now.\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
-    assert check_issue(text) == ["Preview is longer than 90 characters"]
+    assert check_issue(text) == ["Line 2: Preview is longer than 90 characters"]
 
 
 def test_greeting_ok():
@@ -114,7 +114,7 @@ def test_greeting_ok():
 
 def test_greeting_missing():
     text = "Subject: Aqura Solutions now builds websites\nPreview: Short.\n\nHi there,\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
-    assert check_issue(text) == ["Greeting with {{first_name}} is missing"]
+    assert check_issue(text) == ["Line 4: Greeting with {{first_name}} is missing"]
 
 
 def test_one_link_ok():
@@ -124,14 +124,14 @@ def test_one_link_ok():
 
 def test_two_links():
     text = "Subject: Aqura Solutions now builds websites\nPreview: Short.\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n[Our work](http://aqura.example/portfolio)\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
-    assert check_issue(text) == ["More than one link"]
+    assert check_issue(text) == ["Line 9: More than one link"]
 
 
 def test_footer_missing():
     text = "Subject: Aqura Solutions now builds websites\nPreview: Short.\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n"
-    assert check_issue(text) == ["Footer is missing"]
+    assert check_issue(text) == ["Line 9: Footer is missing"]
 
 
 def test_no_greeting_and_no_footer():
     text = "Subject: Aqura Solutions now builds websites\nPreview: Short.\n\nHi there,\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n"
-    assert check_issue(text) == ["Greeting with {{first_name}} is missing", "Footer is missing"]
+    assert check_issue(text) == ["Line 4: Greeting with {{first_name}} is missing", "Line 9: Footer is missing"]
