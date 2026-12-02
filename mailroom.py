@@ -61,14 +61,16 @@ def check_subject(issue_text: str) -> list[str]:
     problems: list[str] = []
     lines = issue_text.split("\n")
     subject_line = ""
-    found = False
+    count = 0
     for line in lines:
         if line.startswith("Subject:"):
             subject_line = line
-            found = True
-            break
-    if not found:
+            count = count + 1
+    if count == 0:
         problems.append("Subject line is missing")
+        return problems
+    if count > 1:
+        problems.append("More than one Subject line")
         return problems
     subject = subject_line[len("Subject:"):].strip()
     if subject == "":

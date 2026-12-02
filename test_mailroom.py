@@ -79,3 +79,13 @@ def test_subject_only_spaces():
 def test_subject_missing():
     text = "Preview: test\n"
     assert check_subject(text) == ["Subject line is missing"]
+
+
+def test_subject_two_subject_lines():
+    text = "Subject: Aqura Solutions is starting a web service.\nSubject: Aqura Solutions now builds websites\nPreview: test\n"
+    assert check_subject(text) == ["More than one Subject line"]
+
+
+def test_subject_not_at_start():
+    text = "Aqura Solutions Subject: is starting a web service.\nPreview: test\n"
+    assert check_subject(text) == ["Subject line is missing"]
