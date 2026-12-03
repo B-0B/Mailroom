@@ -1,9 +1,9 @@
-from mailroom.models import Problem
+from mailroom.models import Issue, Problem
 
 
-def check_subject(issue_text: str) -> list[str]:
+def check_subject(issue: Issue) -> list[str]:
     problems: list[str] = []
-    lines = issue_text.split("\n")
+    lines = issue.lines
     subject_line = ""
     count = 0
     for line in lines:
@@ -25,9 +25,9 @@ def check_subject(issue_text: str) -> list[str]:
     return problems
 
 
-def check_issue_lines(issue_text: str) -> list[Problem]:
+def check_issue_lines(issue: Issue) -> list[Problem]:
     results: list[Problem] = []
-    lines = issue_text.split("\n")
+    lines = issue.lines
 
     subject_line_num = 0
     for i in range(len(lines)):
@@ -42,7 +42,7 @@ def check_issue_lines(issue_text: str) -> list[Problem]:
 
     if subject_line_num == 0:
         subject_line_num = 1
-    for problem in check_subject(issue_text):
+    for problem in check_subject(issue):
         results.append(Problem(line=subject_line_num, message=problem))
 
     preview_line_num = 0
@@ -69,7 +69,7 @@ def check_issue_lines(issue_text: str) -> list[Problem]:
         if lines[i] != "":
             greeting_line_num = i + 1
             break
-    if "{{first_name}}" not in issue_text:
+    if "{{first_name}}" not in issue.body:
         results.append(Problem(line=greeting_line_num, message="Greeting with {{first_name}} is missing"))
 
     link_positions: list[int] = []
@@ -125,8 +125,8 @@ def check_issue_lines(issue_text: str) -> list[Problem]:
     return results
 
 
-def check_issue(issue_text: str) -> list[str]:
-    results = check_issue_lines(issue_text)
+def check_issue(issue: Issue) -> list[str]:
+    results = check_issue_lines(issue)
     messages: list[str] = []
     for result in results:
         messages.append(result.message)

@@ -31,7 +31,7 @@ def parse_issue(text: str) -> Issue:
             links.append(line[url_start:url_end])
             pos = url_end + 1
 
-    return Issue(subject=subject, preview=preview, body=body, links=links)
+    return Issue(subject=subject, preview=preview, body=body, links=links, lines=lines)
 
 
 def load_issue(path: str) -> Issue:

@@ -4,6 +4,7 @@ from datetime import date
 from mailroom.subscribers import load_subscribers, count_by_group, count_consented, subscribers_since, subscribers_from
 from mailroom.dates import next_send_date
 from mailroom.checks import check_issue_lines
+from mailroom.issues import load_issue
 
 
 def main() -> None:
@@ -50,9 +51,8 @@ def main() -> None:
         if len(sys.argv) < 3:
             print("Usage: mailroom check <issue-file>")
             sys.exit(1)
-        with open(sys.argv[2], encoding="utf-8") as f:
-            text = f.read()
-        results = check_issue_lines(text)
+        issue = load_issue(sys.argv[2])
+        results = check_issue_lines(issue)
         if len(results) == 0:
             print("OK")
         else:

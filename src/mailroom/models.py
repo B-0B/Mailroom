@@ -17,6 +17,7 @@ class Issue:
     preview: str
     body: str
     links: list[str]
+    lines: list[str]
 
     def personalize(self, first_name: str) -> str:
         return self.body.replace("{{first_name}}", first_name)
