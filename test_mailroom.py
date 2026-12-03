@@ -86,9 +86,9 @@ def test_subject_two_subject_lines():
     assert check_subject(text) == ["More than one Subject line"]
 
 
-def test_subject_emoji_ok_at_50_code_points():
-    text = "Subject: 👍🏽 Thanks for joining Aqura Solutions web service!\nPreview: test\n"
-    assert check_subject(text) == []
+def test_subject_emoji_51_code_points_but_50_visible():
+    text = "Subject: 👍🏽 Thanks for joining Aqura Solutions web service!!\nPreview: test\n"
+    assert check_subject(text) == ["Subject is longer than 50 characters"]
 
 
 def test_subject_not_at_start():
