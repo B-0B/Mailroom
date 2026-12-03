@@ -14,6 +14,15 @@
 - One module per job. Only the commands module (cli.py) prints.
 - Every function has type hints, and pyright must be clean.
 
+## Project layout
+
+- data/: subscriber CSV files (subscribers.csv, later new-signups.csv)
+- issues/: newsletter issues as .md files (issue-01.md)
+- docs/: the rules an issue must follow (email-rules.md)
+- notes/: my predictions (predictions.md)
+- src/mailroom/: the package, one module per job (models, subscribers, dates, issues, checks, cli)
+- test_mailroom.py: all tests
+
 ## Behaviors
 
 - Tests first. I give the expected answers, you write them as pytest tests in test_mailroom.py, show them failing, then write the code.
@@ -21,6 +30,7 @@
 - When something breaks, show me the full error before changing anything.
 - When I ask for output, show it in full, exactly as printed. Never summarize it.
 - {{first_name}} counts as a greeting only in the body.
+- Never say a file is missing until you have listed its folder.
 
 ## How I learn
 
