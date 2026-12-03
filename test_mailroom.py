@@ -273,3 +273,39 @@ def test_subject_not_first_still_checks_others_line_numbers():
     assert results[1][0] == 5
     assert results[2][0] == 9
     assert results[3][0] == 10
+
+
+def test_subject_not_first_long_subject():
+    text = "\nSubject: Aqura Solutions now builds fast, modern websites for teams\nPreview: Short.\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
+    assert check_issue(text) == ["Subject must be the first line", "Subject is longer than 50 characters"]
+
+
+def test_subject_not_first_long_subject_line_numbers():
+    text = "\nSubject: Aqura Solutions now builds fast, modern websites for teams\nPreview: Short.\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
+    results = check_issue_lines(text)
+    assert results[0][0] == 2
+    assert results[1][0] == 2
+
+
+def test_subject_not_first_long_preview():
+    text = "\nSubject: Aqura Solutions now builds websites\nPreview: Fast, modern websites for small businesses. Founding clients get the first month free this year\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
+    assert check_issue(text) == ["Subject must be the first line", "Preview is longer than 90 characters"]
+
+
+def test_subject_not_first_long_preview_line_numbers():
+    text = "\nSubject: Aqura Solutions now builds websites\nPreview: Fast, modern websites for small businesses. Founding clients get the first month free this year\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
+    results = check_issue_lines(text)
+    assert results[0][0] == 2
+    assert results[1][0] == 3
+
+
+def test_subject_not_first_no_preview():
+    text = "\nSubject: Aqura Solutions now builds websites\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
+    assert check_issue(text) == ["Subject must be the first line", "Preview line is missing"]
+
+
+def test_subject_not_first_no_preview_line_numbers():
+    text = "\nSubject: Aqura Solutions now builds websites\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
+    results = check_issue_lines(text)
+    assert results[0][0] == 2
+    assert results[1][0] == 3
