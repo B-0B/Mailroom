@@ -10,6 +10,9 @@ class Subscriber:
     joined_on: str
     consent: str
 
+    def full_name(self) -> str:
+        return self.first_name + " " + self.last_name
+
 
 @dataclass
 class Issue:
