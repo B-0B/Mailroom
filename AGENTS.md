@@ -10,6 +10,7 @@
 - Never read today's date inside the logic. Pass the run date in.
 - Always open files with encoding="utf-8".
 - String length is measured by Python's len() (code points), not by what the reader sees (grapheme clusters).
+- One module per job. Only the commands module (cli.py) prints.
 
 ## Behaviors
 

@@ -1,0 +1,67 @@
+import sys
+from datetime import date
+
+from mailroom.subscribers import load_subscribers, count_by_group, count_consented, subscribers_since, subscribers_from
+from mailroom.dates import next_send_date
+from mailroom.checks import check_issue_lines
+
+
+def main() -> None:
+    if len(sys.argv) < 2:
+        print("Usage: mailroom <command>")
+        return
+
+    command = sys.argv[1]
+    run_date = date.today()
+    since_days = 0
+    since_date = ""
+
+    i = 2
+    while i < len(sys.argv):
+        if sys.argv[i] == "--run-date":
+            run_date = date.fromisoformat(sys.argv[i + 1])
+            i = i + 2
+        elif sys.argv[i] == "--since-days":
+            since_days = int(sys.argv[i + 1])
+            i = i + 2
+        elif sys.argv[i] == "--since":
+            since_date = sys.argv[i + 1]
+            i = i + 2
+        else:
+            i = i + 1
+
+    if command == "subscribers":
+        subscribers = load_subscribers("data/subscribers.csv")
+        if since_date != "":
+            subscribers = subscribers_from(subscribers, date.fromisoformat(since_date), run_date)
+            print(f"Since {since_date} (to {run_date}): {len(subscribers)}")
+        elif since_days > 0:
+            subscribers = subscribers_since(subscribers, since_days, run_date)
+            print(f"Since {since_days} days (from {run_date}): {len(subscribers)}")
+        else:
+            print(f"Total: {len(subscribers)}")
+            print(f"Consented: {count_consented(subscribers)}")
+            counts = count_by_group(subscribers)
+            for group in counts:
+                print(f"  {group}: {counts[group]}")
+    elif command == "next-send":
+        print(next_send_date(run_date))
+    elif command == "check":
+        if len(sys.argv) < 3:
+            print("Usage: mailroom check <issue-file>")
+            sys.exit(1)
+        with open(sys.argv[2], encoding="utf-8") as f:
+            text = f.read()
+        results = check_issue_lines(text)
+        if len(results) == 0:
+            print("OK")
+        else:
+            for result in results:
+                print(f"Line {result[0]}: {result[1]}")
+            sys.exit(1)
+    else:
+        print(f"Unknown command: {command}")
+
+
+if __name__ == "__main__":
+    main()
