@@ -57,7 +57,7 @@ def main() -> None:
             print("OK")
         else:
             for result in results:
-                print(f"Line {result[0]}: {result[1]}")
+                print(f"Line {result.line}: {result.message}")
             sys.exit(1)
     else:
         print(f"Unknown command: {command}")

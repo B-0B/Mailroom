@@ -1,3 +1,6 @@
+from mailroom.models import Problem
+
+
 def check_subject(issue_text: str) -> list[str]:
     problems: list[str] = []
     lines = issue_text.split("\n")
@@ -22,8 +25,8 @@ def check_subject(issue_text: str) -> list[str]:
     return problems
 
 
-def check_issue_lines(issue_text: str) -> list[list[int | str]]:
-    results: list[list[int | str]] = []
+def check_issue_lines(issue_text: str) -> list[Problem]:
+    results: list[Problem] = []
     lines = issue_text.split("\n")
 
     subject_line_num = 0
@@ -34,13 +37,13 @@ def check_issue_lines(issue_text: str) -> list[list[int | str]]:
 
     subject_not_first = False
     if subject_line_num > 1:
-        results.append([subject_line_num, "Subject must be the first line"])
+        results.append(Problem(line=subject_line_num, message="Subject must be the first line"))
         subject_not_first = True
 
     if subject_line_num == 0:
         subject_line_num = 1
     for problem in check_subject(issue_text):
-        results.append([subject_line_num, problem])
+        results.append(Problem(line=subject_line_num, message=problem))
 
     preview_line_num = 0
     for i in range(len(lines)):
@@ -50,15 +53,15 @@ def check_issue_lines(issue_text: str) -> list[list[int | str]]:
 
     if preview_line_num == 0:
         if subject_not_first:
-            results.append([subject_line_num + 1, "Preview line is missing"])
+            results.append(Problem(line=subject_line_num + 1, message="Preview line is missing"))
         else:
-            results.append([2, "Preview line is missing"])
+            results.append(Problem(line=2, message="Preview line is missing"))
     elif preview_line_num != 2 and not subject_not_first:
-        results.append([preview_line_num, "Preview must be the second line"])
+        results.append(Problem(line=preview_line_num, message="Preview must be the second line"))
     elif preview_line_num > 0:
         preview = lines[preview_line_num - 1][len("Preview:"):].strip()
         if len(preview) > 90:
-            results.append([preview_line_num, "Preview is longer than 90 characters"])
+            results.append(Problem(line=preview_line_num, message="Preview is longer than 90 characters"))
 
     greeting_line_num = 0
     start_after = preview_line_num if preview_line_num > 0 else 2
@@ -67,7 +70,7 @@ def check_issue_lines(issue_text: str) -> list[list[int | str]]:
             greeting_line_num = i + 1
             break
     if "{{first_name}}" not in issue_text:
-        results.append([greeting_line_num, "Greeting with {{first_name}} is missing"])
+        results.append(Problem(line=greeting_line_num, message="Greeting with {{first_name}} is missing"))
 
     link_positions: list[int] = []
     for i in range(len(lines)):
@@ -87,11 +90,11 @@ def check_issue_lines(issue_text: str) -> list[list[int | str]]:
 
     if len(link_positions) == 0:
         if has_footer:
-            results.append([footer_start, "No link"])
+            results.append(Problem(line=footer_start, message="No link"))
         else:
-            results.append([len(lines), "No link"])
+            results.append(Problem(line=len(lines), message="No link"))
     elif len(link_positions) > 1:
-        results.append([link_positions[1], "More than one link"])
+        results.append(Problem(line=link_positions[1], message="More than one link"))
 
     if has_footer:
         signoff_line = 0
@@ -102,10 +105,10 @@ def check_issue_lines(issue_text: str) -> list[list[int | str]]:
                 break
             i = i - 1
         if signoff_line == 0 or "](http" in lines[signoff_line - 1]:
-            results.append([footer_start, "Sign-off is missing"])
+            results.append(Problem(line=footer_start, message="Sign-off is missing"))
 
     if not has_footer:
-        results.append([len(lines), "Footer is missing"])
+        results.append(Problem(line=len(lines), message="Footer is missing"))
 
     if has_footer:
         last_footer_line = because_line
@@ -117,7 +120,7 @@ def check_issue_lines(issue_text: str) -> list[list[int | str]]:
                 has_content_after = True
                 break
         if has_content_after:
-            results.append([footer_start, "Footer must be at the end"])
+            results.append(Problem(line=footer_start, message="Footer must be at the end"))
 
     return results
 
@@ -126,5 +129,5 @@ def check_issue(issue_text: str) -> list[str]:
     results = check_issue_lines(issue_text)
     messages: list[str] = []
     for result in results:
-        messages.append(str(result[1]))
+        messages.append(result.message)
     return messages
