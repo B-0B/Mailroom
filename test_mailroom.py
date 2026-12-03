@@ -327,7 +327,7 @@ def test_first_name_in_subject_not_greeting_line_number():
 
 
 def test_full_name_ayesha_khan():
-    assert subscribers[0].full_name() == "Ayesha Khan"
+    assert subscribers[0].full_name == "Ayesha Khan"
 
 
 def test_issue_01_check_issue():
