@@ -29,3 +29,15 @@ Step 6:
         Case 9; No greeting AND no footer | Expectation; two problems, in this order ("Greeting with {{first_name}} is missing", "Footer is missing")
         Decisions: a link starting http:// still counts as a link. {{unsubscribe_url}} is not a link. A missing footer is one problem, not two.
 Step 7: A reader sees 20 characters. Python's len() will say 21.
+Step 7 (Modify): seven decisions. Base issue for every case (14 lines): line 1 Subject, 2 Preview, 3 blank, 4 "Hi {{first_name}},", 5 blank, 6 "Body.", 7 blank, 8 the one link, 9 blank, 10 "Best regards,", 11 "The Aqura Solutions team", 12 blank, 13-14 the footer. Each case changes one thing.
+        Case 7a; No link: line 8 is "Call us any time." | Expectation; one problem, Line 13 ("No link")
+        Case 7b; Two links on one line: line 8 is "[Book a free call](https://aqura.example/web-service) or [Our work](http://aqura.example/portfolio)" | Expectation; one problem, Line 8 ("More than one link")
+        Case 7c; No Preview line: line 2 removed | Expectation; one problem, Line 2 ("Preview line is missing")
+        Case 7d; Subject not first: lines 1 and 2 swapped (Preview first, Subject second) | Expectation; one problem, Line 2 ("Subject must be the first line")
+        Case 7e; Preview not second: a blank line added between Subject and Preview, so Preview is on line 3 | Expectation; one problem, Line 3 ("Preview must be the second line")
+        Case 7f; No sign-off: lines 10-12 removed, so the link is the last line above the footer | Expectation; one problem, Line 10 ("Sign-off is missing")
+        Case 7g; Footer not at the end: "P.S. Reply any time." added as line 15, after the footer | Expectation; one problem, Line 13 ("Footer must be at the end")
+        Case 7h; Greeting line does not start with "Hi ": line 4 is "Hello there," | Expectation; one problem, Line 4 ("Greeting with {{first_name}} is missing")
+        Case 7i; issues/issue-01.md exactly as it is | Expectation; no problems
+        Decisions: A problem about something missing, with no fixed place, points to the first footer line, because it belongs before the footer (7a, 7f). If Subject is not first, only "Subject must be the first line" is reported, not the Preview problem too. A sign-off is the nearest non-blank line above the footer, and it must not be the link line. The footer is at the end when its two lines are the last non-blank lines. The greeting line is the first non-blank line after the Preview line.
+        Decision about old tests: the Step 6 test texts have no sign-off, so the sign-off rule would add a problem to them. Add "Best regards," and "The Aqura Solutions team" to those test texts. Their expected answers do not change.
