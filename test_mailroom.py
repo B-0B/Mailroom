@@ -314,6 +314,10 @@ def test_subject_not_first_no_preview_line_numbers():
     assert results[1].line == 3
 
 
+def test_issue_01_check_issue():
+    assert check_issue(load_issue("issues/issue-01.md")) == []
+
+
 def test_issue_01_one_link():
     issue = load_issue("issues/issue-01.md")
     assert issue.links == ["https://aqura.example/web-service"]
