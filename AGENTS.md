@@ -9,6 +9,7 @@
 - Every commit message starts with "Step N:", where N is the step in How I learn. Never guess or count steps yourself.
 - Never read today's date inside the logic. Pass the run date in.
 - Always open files with encoding="utf-8".
+- String length is measured by Python's len() (code points), not by what the reader sees (grapheme clusters).
 
 ## Behaviors
 
