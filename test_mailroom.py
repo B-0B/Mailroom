@@ -103,32 +103,32 @@ def test_issue_01_no_problems():
 
 
 def test_preview_ok_at_90_chars():
-    text = "Subject: Aqura Solutions now builds websites\nPreview: Fast, modern websites for small businesses. Founding clients get the first month free now.\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
+    text = "Subject: Aqura Solutions now builds websites\nPreview: Fast, modern websites for small businesses. Founding clients get the first month free now.\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
     assert check_issue(text) == []
 
 
 def test_preview_too_long_91_chars():
-    text = "Subject: Aqura Solutions now builds websites\nPreview: Fast, modern websites for small businesses. Founding clients get the first month free, now.\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
+    text = "Subject: Aqura Solutions now builds websites\nPreview: Fast, modern websites for small businesses. Founding clients get the first month free, now.\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
     assert check_issue(text) == ["Preview is longer than 90 characters"]
 
 
 def test_greeting_ok():
-    text = "Subject: Aqura Solutions now builds websites\nPreview: Short.\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
+    text = "Subject: Aqura Solutions now builds websites\nPreview: Short.\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
     assert check_issue(text) == []
 
 
 def test_greeting_missing():
-    text = "Subject: Aqura Solutions now builds websites\nPreview: Short.\n\nHi there,\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
+    text = "Subject: Aqura Solutions now builds websites\nPreview: Short.\n\nHi there,\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
     assert check_issue(text) == ["Greeting with {{first_name}} is missing"]
 
 
 def test_one_link_ok():
-    text = "Subject: Aqura Solutions now builds websites\nPreview: Short.\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
+    text = "Subject: Aqura Solutions now builds websites\nPreview: Short.\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
     assert check_issue(text) == []
 
 
 def test_two_links():
-    text = "Subject: Aqura Solutions now builds websites\nPreview: Short.\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n[Our work](http://aqura.example/portfolio)\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
+    text = "Subject: Aqura Solutions now builds websites\nPreview: Short.\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n[Our work](http://aqura.example/portfolio)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
     assert check_issue(text) == ["More than one link"]
 
 
@@ -143,19 +143,19 @@ def test_no_greeting_and_no_footer():
 
 
 def test_preview_too_long_line_number():
-    text = "Subject: Aqura Solutions now builds websites\nPreview: Fast, modern websites for small businesses. Founding clients get the first month free, now.\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
+    text = "Subject: Aqura Solutions now builds websites\nPreview: Fast, modern websites for small businesses. Founding clients get the first month free, now.\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
     results = check_issue_lines(text)
     assert results[0][0] == 2
 
 
 def test_greeting_missing_line_number():
-    text = "Subject: Aqura Solutions now builds websites\nPreview: Short.\n\nHi there,\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
+    text = "Subject: Aqura Solutions now builds websites\nPreview: Short.\n\nHi there,\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
     results = check_issue_lines(text)
     assert results[0][0] == 4
 
 
 def test_two_links_line_number():
-    text = "Subject: Aqura Solutions now builds websites\nPreview: Short.\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n[Our work](http://aqura.example/portfolio)\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
+    text = "Subject: Aqura Solutions now builds websites\nPreview: Short.\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n[Our work](http://aqura.example/portfolio)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
     results = check_issue_lines(text)
     assert results[0][0] == 9
 
@@ -171,3 +171,91 @@ def test_no_greeting_and_no_footer_line_numbers():
     results = check_issue_lines(text)
     assert results[0][0] == 4
     assert results[1][0] == 9
+
+
+def test_no_link():
+    text = "Subject: Aqura Solutions now builds websites\nPreview: Fast, modern websites for small businesses. Founding clients get the first month free.\n\nHi {{first_name}},\n\nBody.\n\nCall us any time.\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
+    assert check_issue(text) == ["No link"]
+
+
+def test_no_link_line_number():
+    text = "Subject: Aqura Solutions now builds websites\nPreview: Fast, modern websites for small businesses. Founding clients get the first month free.\n\nHi {{first_name}},\n\nBody.\n\nCall us any time.\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
+    results = check_issue_lines(text)
+    assert results[0][0] == 13
+
+
+def test_two_links_one_line():
+    text = "Subject: Aqura Solutions now builds websites\nPreview: Fast, modern websites for small businesses. Founding clients get the first month free.\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service) or [Our work](http://aqura.example/portfolio)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
+    assert check_issue(text) == ["More than one link"]
+
+
+def test_two_links_one_line_line_number():
+    text = "Subject: Aqura Solutions now builds websites\nPreview: Fast, modern websites for small businesses. Founding clients get the first month free.\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service) or [Our work](http://aqura.example/portfolio)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
+    results = check_issue_lines(text)
+    assert results[0][0] == 8
+
+
+def test_preview_missing():
+    text = "Subject: Aqura Solutions now builds websites\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
+    assert check_issue(text) == ["Preview line is missing"]
+
+
+def test_preview_missing_line_number():
+    text = "Subject: Aqura Solutions now builds websites\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
+    results = check_issue_lines(text)
+    assert results[0][0] == 2
+
+
+def test_subject_not_first_line():
+    text = "Preview: Fast, modern websites for small businesses. Founding clients get the first month free.\nSubject: Aqura Solutions now builds websites\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
+    assert check_issue(text) == ["Subject must be the first line"]
+
+
+def test_subject_not_first_line_number():
+    text = "Preview: Fast, modern websites for small businesses. Founding clients get the first month free.\nSubject: Aqura Solutions now builds websites\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
+    results = check_issue_lines(text)
+    assert results[0][0] == 2
+
+
+def test_preview_not_second():
+    text = "Subject: Aqura Solutions now builds websites\n\nPreview: Fast, modern websites for small businesses. Founding clients get the first month free.\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
+    assert check_issue(text) == ["Preview must be the second line"]
+
+
+def test_preview_not_second_line_number():
+    text = "Subject: Aqura Solutions now builds websites\n\nPreview: Fast, modern websites for small businesses. Founding clients get the first month free.\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
+    results = check_issue_lines(text)
+    assert results[0][0] == 3
+
+
+def test_signoff_missing():
+    text = "Subject: Aqura Solutions now builds websites\nPreview: Fast, modern websites for small businesses. Founding clients get the first month free.\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
+    assert check_issue(text) == ["Sign-off is missing"]
+
+
+def test_signoff_missing_line_number():
+    text = "Subject: Aqura Solutions now builds websites\nPreview: Fast, modern websites for small businesses. Founding clients get the first month free.\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
+    results = check_issue_lines(text)
+    assert results[0][0] == 10
+
+
+def test_footer_not_at_end():
+    text = "Subject: Aqura Solutions now builds websites\nPreview: Fast, modern websites for small businesses. Founding clients get the first month free.\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\nP.S. Reply any time.\n"
+    assert check_issue(text) == ["Footer must be at the end"]
+
+
+def test_footer_not_at_end_line_number():
+    text = "Subject: Aqura Solutions now builds websites\nPreview: Fast, modern websites for small businesses. Founding clients get the first month free.\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\nP.S. Reply any time.\n"
+    results = check_issue_lines(text)
+    assert results[0][0] == 13
+
+
+def test_greeting_hello_there():
+    text = "Subject: Aqura Solutions now builds websites\nPreview: Fast, modern websites for small businesses. Founding clients get the first month free.\n\nHello there,\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
+    assert check_issue(text) == ["Greeting with {{first_name}} is missing"]
+
+
+def test_greeting_hello_there_line_number():
+    text = "Subject: Aqura Solutions now builds websites\nPreview: Fast, modern websites for small businesses. Founding clients get the first month free.\n\nHello there,\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
+    results = check_issue_lines(text)
+    assert results[0][0] == 4
