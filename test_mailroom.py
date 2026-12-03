@@ -326,6 +326,10 @@ def test_first_name_in_subject_not_greeting_line_number():
     assert results[0].message == "Greeting with {{first_name}} is missing"
 
 
+def test_full_name_ayesha_khan():
+    assert subscribers[0].full_name() == "Ayesha Khan"
+
+
 def test_issue_01_check_issue():
     assert check_issue(load_issue("issues/issue-01.md")) == []
 
