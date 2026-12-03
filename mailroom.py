@@ -98,9 +98,8 @@ def check_issue_lines(issue_text: str) -> list[list]:
 
     if subject_line_num == 0:
         subject_line_num = 1
-    if not subject_not_first:
-        for problem in check_subject(issue_text):
-            results.append([subject_line_num, problem])
+    for problem in check_subject(issue_text):
+        results.append([subject_line_num, problem])
 
     preview_line_num = 0
     for i in range(len(lines)):
@@ -108,15 +107,17 @@ def check_issue_lines(issue_text: str) -> list[list]:
             preview_line_num = i + 1
             break
 
-    if not subject_not_first:
-        if preview_line_num == 0:
-            results.append([2, "Preview line is missing"])
-        elif preview_line_num != 2:
-            results.append([preview_line_num, "Preview must be the second line"])
+    if preview_line_num == 0:
+        if subject_not_first:
+            results.append([subject_line_num + 1, "Preview line is missing"])
         else:
-            preview = lines[1][len("Preview:"):].strip()
-            if len(preview) > 90:
-                results.append([2, "Preview is longer than 90 characters"])
+            results.append([2, "Preview line is missing"])
+    elif preview_line_num != 2 and not subject_not_first:
+        results.append([preview_line_num, "Preview must be the second line"])
+    elif preview_line_num > 0:
+        preview = lines[preview_line_num - 1][len("Preview:"):].strip()
+        if len(preview) > 90:
+            results.append([preview_line_num, "Preview is longer than 90 characters"])
 
     greeting_line_num = 0
     start_after = preview_line_num if preview_line_num > 0 else 2
