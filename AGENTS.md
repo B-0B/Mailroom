@@ -20,6 +20,7 @@
 - I decide the test cases and their answers. Never change an expected answer to make a test pass.
 - When something breaks, show me the full error before changing anything.
 - When I ask for output, show it in full, exactly as printed. Never summarize it.
+- {{first_name}} counts as a greeting only in the body.
 
 ## How I learn
 

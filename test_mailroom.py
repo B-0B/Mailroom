@@ -314,6 +314,18 @@ def test_subject_not_first_no_preview_line_numbers():
     assert results[1].line == 3
 
 
+def test_first_name_in_subject_not_greeting():
+    text = "Subject: Hi {{first_name}}\nPreview: ok\n\nHello there,\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
+    assert check_issue(parse_issue(text)) == ["Greeting with {{first_name}} is missing"]
+
+
+def test_first_name_in_subject_not_greeting_line_number():
+    text = "Subject: Hi {{first_name}}\nPreview: ok\n\nHello there,\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
+    results = check_issue_lines(parse_issue(text))
+    assert results[0].line == 4
+    assert results[0].message == "Greeting with {{first_name}} is missing"
+
+
 def test_issue_01_check_issue():
     assert check_issue(load_issue("issues/issue-01.md")) == []
 
