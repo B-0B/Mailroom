@@ -2,6 +2,7 @@ from datetime import date
 from mailroom.subscribers import load_subscribers, count_by_group, count_consented, subscribers_since, subscribers_from
 from mailroom.dates import next_send_date
 from mailroom.checks import check_subject, check_issue, check_issue_lines
+from mailroom.issues import load_issue
 
 
 subscribers = load_subscribers("data/subscribers.csv")
@@ -147,32 +148,32 @@ def test_no_greeting_and_no_footer():
 def test_preview_too_long_line_number():
     text = "Subject: Aqura Solutions now builds websites\nPreview: Fast, modern websites for small businesses. Founding clients get the first month free, now.\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
     results = check_issue_lines(text)
-    assert results[0][0] == 2
+    assert results[0].line == 2
 
 
 def test_greeting_missing_line_number():
     text = "Subject: Aqura Solutions now builds websites\nPreview: Short.\n\nHi there,\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
     results = check_issue_lines(text)
-    assert results[0][0] == 4
+    assert results[0].line == 4
 
 
 def test_two_links_line_number():
     text = "Subject: Aqura Solutions now builds websites\nPreview: Short.\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n[Our work](http://aqura.example/portfolio)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
     results = check_issue_lines(text)
-    assert results[0][0] == 9
+    assert results[0].line == 9
 
 
 def test_footer_missing_line_number():
     text = "Subject: Aqura Solutions now builds websites\nPreview: Short.\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n"
     results = check_issue_lines(text)
-    assert results[0][0] == 9
+    assert results[0].line == 9
 
 
 def test_no_greeting_and_no_footer_line_numbers():
     text = "Subject: Aqura Solutions now builds websites\nPreview: Short.\n\nHi there,\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n"
     results = check_issue_lines(text)
-    assert results[0][0] == 4
-    assert results[1][0] == 9
+    assert results[0].line == 4
+    assert results[1].line == 9
 
 
 def test_no_link():
@@ -183,7 +184,7 @@ def test_no_link():
 def test_no_link_line_number():
     text = "Subject: Aqura Solutions now builds websites\nPreview: Fast, modern websites for small businesses. Founding clients get the first month free.\n\nHi {{first_name}},\n\nBody.\n\nCall us any time.\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
     results = check_issue_lines(text)
-    assert results[0][0] == 13
+    assert results[0].line == 13
 
 
 def test_two_links_one_line():
@@ -194,7 +195,7 @@ def test_two_links_one_line():
 def test_two_links_one_line_line_number():
     text = "Subject: Aqura Solutions now builds websites\nPreview: Fast, modern websites for small businesses. Founding clients get the first month free.\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service) or [Our work](http://aqura.example/portfolio)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
     results = check_issue_lines(text)
-    assert results[0][0] == 8
+    assert results[0].line == 8
 
 
 def test_preview_missing():
@@ -205,7 +206,7 @@ def test_preview_missing():
 def test_preview_missing_line_number():
     text = "Subject: Aqura Solutions now builds websites\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
     results = check_issue_lines(text)
-    assert results[0][0] == 2
+    assert results[0].line == 2
 
 
 def test_subject_not_first_line():
@@ -216,7 +217,7 @@ def test_subject_not_first_line():
 def test_subject_not_first_line_number():
     text = "Preview: Fast, modern websites for small businesses. Founding clients get the first month free.\nSubject: Aqura Solutions now builds websites\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
     results = check_issue_lines(text)
-    assert results[0][0] == 2
+    assert results[0].line == 2
 
 
 def test_preview_not_second():
@@ -227,7 +228,7 @@ def test_preview_not_second():
 def test_preview_not_second_line_number():
     text = "Subject: Aqura Solutions now builds websites\n\nPreview: Fast, modern websites for small businesses. Founding clients get the first month free.\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
     results = check_issue_lines(text)
-    assert results[0][0] == 3
+    assert results[0].line == 3
 
 
 def test_signoff_missing():
@@ -238,7 +239,7 @@ def test_signoff_missing():
 def test_signoff_missing_line_number():
     text = "Subject: Aqura Solutions now builds websites\nPreview: Fast, modern websites for small businesses. Founding clients get the first month free.\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
     results = check_issue_lines(text)
-    assert results[0][0] == 10
+    assert results[0].line == 10
 
 
 def test_footer_not_at_end():
@@ -249,7 +250,7 @@ def test_footer_not_at_end():
 def test_footer_not_at_end_line_number():
     text = "Subject: Aqura Solutions now builds websites\nPreview: Fast, modern websites for small businesses. Founding clients get the first month free.\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\nP.S. Reply any time.\n"
     results = check_issue_lines(text)
-    assert results[0][0] == 13
+    assert results[0].line == 13
 
 
 def test_greeting_hello_there():
@@ -260,7 +261,7 @@ def test_greeting_hello_there():
 def test_greeting_hello_there_line_number():
     text = "Subject: Aqura Solutions now builds websites\nPreview: Fast, modern websites for small businesses. Founding clients get the first month free.\n\nHello there,\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
     results = check_issue_lines(text)
-    assert results[0][0] == 4
+    assert results[0].line == 4
 
 
 def test_subject_not_first_still_checks_others():
@@ -271,10 +272,10 @@ def test_subject_not_first_still_checks_others():
 def test_subject_not_first_still_checks_others_line_numbers():
     text = "\nSubject: Aqura Solutions now builds websites\nPreview: Short.\n\nHello there,\n\nBody.\n\n[Book a free call](https://aqura.example/web-service) or [Our work](http://aqura.example/portfolio)\n"
     results = check_issue_lines(text)
-    assert results[0][0] == 2
-    assert results[1][0] == 5
-    assert results[2][0] == 9
-    assert results[3][0] == 10
+    assert results[0].line == 2
+    assert results[1].line == 5
+    assert results[2].line == 9
+    assert results[3].line == 10
 
 
 def test_subject_not_first_long_subject():
@@ -285,8 +286,8 @@ def test_subject_not_first_long_subject():
 def test_subject_not_first_long_subject_line_numbers():
     text = "\nSubject: Aqura Solutions now builds fast, modern websites for teams\nPreview: Short.\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
     results = check_issue_lines(text)
-    assert results[0][0] == 2
-    assert results[1][0] == 2
+    assert results[0].line == 2
+    assert results[1].line == 2
 
 
 def test_subject_not_first_long_preview():
@@ -297,8 +298,8 @@ def test_subject_not_first_long_preview():
 def test_subject_not_first_long_preview_line_numbers():
     text = "\nSubject: Aqura Solutions now builds websites\nPreview: Fast, modern websites for small businesses. Founding clients get the first month free this year\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
     results = check_issue_lines(text)
-    assert results[0][0] == 2
-    assert results[1][0] == 3
+    assert results[0].line == 2
+    assert results[1].line == 3
 
 
 def test_subject_not_first_no_preview():
@@ -309,5 +310,18 @@ def test_subject_not_first_no_preview():
 def test_subject_not_first_no_preview_line_numbers():
     text = "\nSubject: Aqura Solutions now builds websites\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
     results = check_issue_lines(text)
-    assert results[0][0] == 2
-    assert results[1][0] == 3
+    assert results[0].line == 2
+    assert results[1].line == 3
+
+
+def test_issue_01_one_link():
+    issue = load_issue("issues/issue-01.md")
+    assert issue.links == ["https://aqura.example/web-service"]
+
+
+def test_personalize_ayesha():
+    issue = load_issue("issues/issue-01.md")
+    result = issue.personalize("Ayesha")
+    assert "Hi Ayesha," in result
+    assert "{{first_name}}" not in result
+    assert "{{unsubscribe_url}}" in result
