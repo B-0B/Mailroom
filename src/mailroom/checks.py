@@ -22,8 +22,8 @@ def check_subject(issue_text: str) -> list[str]:
     return problems
 
 
-def check_issue_lines(issue_text: str) -> list[list]:
-    results: list[list] = []
+def check_issue_lines(issue_text: str) -> list[list[int | str]]:
+    results: list[list[int | str]] = []
     lines = issue_text.split("\n")
 
     subject_line_num = 0
@@ -126,5 +126,5 @@ def check_issue(issue_text: str) -> list[str]:
     results = check_issue_lines(issue_text)
     messages: list[str] = []
     for result in results:
-        messages.append(result[1])
+        messages.append(str(result[1]))
     return messages

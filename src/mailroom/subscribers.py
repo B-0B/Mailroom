@@ -2,13 +2,13 @@ import csv
 from datetime import date, timedelta
 
 
-def load_subscribers(path: str) -> list[dict]:
+def load_subscribers(path: str) -> list[dict[str, str]]:
     with open(path, encoding="utf-8") as f:
         return list(csv.DictReader(f))
 
 
-def count_by_group(subscribers: list[dict]) -> dict:
-    counts: dict = {}
+def count_by_group(subscribers: list[dict[str, str]]) -> dict[str, int]:
+    counts: dict[str, int] = {}
     for row in subscribers:
         group = row["group"]
         if group in counts:
@@ -18,7 +18,7 @@ def count_by_group(subscribers: list[dict]) -> dict:
     return counts
 
 
-def count_consented(subscribers: list[dict]) -> int:
+def count_consented(subscribers: list[dict[str, str]]) -> int:
     count = 0
     for row in subscribers:
         if row["consent"] != "":
@@ -26,9 +26,9 @@ def count_consented(subscribers: list[dict]) -> int:
     return count
 
 
-def subscribers_since(subscribers: list[dict], days: int, run_date: date) -> list[dict]:
+def subscribers_since(subscribers: list[dict[str, str]], days: int, run_date: date) -> list[dict[str, str]]:
     cutoff = run_date - timedelta(days=days)
-    result: list[dict] = []
+    result: list[dict[str, str]] = []
     for row in subscribers:
         joined = date.fromisoformat(row["joined_on"])
         if joined >= cutoff and joined <= run_date:
@@ -36,8 +36,8 @@ def subscribers_since(subscribers: list[dict], days: int, run_date: date) -> lis
     return result
 
 
-def subscribers_from(subscribers: list[dict], since_date: date, run_date: date) -> list[dict]:
-    result: list[dict] = []
+def subscribers_from(subscribers: list[dict[str, str]], since_date: date, run_date: date) -> list[dict[str, str]]:
+    result: list[dict[str, str]] = []
     for row in subscribers:
         joined = date.fromisoformat(row["joined_on"])
         if joined >= since_date and joined <= run_date:

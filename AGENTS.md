@@ -11,6 +11,7 @@
 - Always open files with encoding="utf-8".
 - String length is measured by Python's len() (code points), not by what the reader sees (grapheme clusters).
 - One module per job. Only the commands module (cli.py) prints.
+- Every function has type hints, and pyright must be clean.
 
 ## Behaviors
 
