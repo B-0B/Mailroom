@@ -28,3 +28,4 @@ Step 6:
         Case 8; Footer lines removed (no "You're getting this because" line, no "Unsubscribe: {{unsubscribe_url}}" line) | Expectation; one problem ("Footer is missing")
         Case 9; No greeting AND no footer | Expectation; two problems, in this order ("Greeting with {{first_name}} is missing", "Footer is missing")
         Decisions: a link starting http:// still counts as a link. {{unsubscribe_url}} is not a link. A missing footer is one problem, not two.
+Step 7: A reader sees 20 characters. Python's len() will say 21.
