@@ -259,3 +259,17 @@ def test_greeting_hello_there_line_number():
     text = "Subject: Aqura Solutions now builds websites\nPreview: Fast, modern websites for small businesses. Founding clients get the first month free.\n\nHello there,\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
     results = check_issue_lines(text)
     assert results[0][0] == 4
+
+
+def test_subject_not_first_still_checks_others():
+    text = "\nSubject: Aqura Solutions now builds websites\nPreview: Short.\n\nHello there,\n\nBody.\n\n[Book a free call](https://aqura.example/web-service) or [Our work](http://aqura.example/portfolio)\n"
+    assert check_issue(text) == ["Subject must be the first line", "Greeting with {{first_name}} is missing", "More than one link", "Footer is missing"]
+
+
+def test_subject_not_first_still_checks_others_line_numbers():
+    text = "\nSubject: Aqura Solutions now builds websites\nPreview: Short.\n\nHello there,\n\nBody.\n\n[Book a free call](https://aqura.example/web-service) or [Our work](http://aqura.example/portfolio)\n"
+    results = check_issue_lines(text)
+    assert results[0][0] == 2
+    assert results[1][0] == 5
+    assert results[2][0] == 9
+    assert results[3][0] == 10
