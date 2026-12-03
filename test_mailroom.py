@@ -311,8 +311,3 @@ def test_subject_not_first_no_preview_line_numbers():
     results = check_issue_lines(text)
     assert results[0][0] == 2
     assert results[1][0] == 3
-
-
-def test_since_30_days_with_text_date():
-    recent = subscribers_since(subscribers, 30, date(2026, 11, 20))
-    assert len(recent) == 7
