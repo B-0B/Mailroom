@@ -1,7 +1,7 @@
 import sys
 from datetime import date
 
-from mailroom.subscribers import load_subscribers, count_by_group, count_consented, subscribers_since, subscribers_from
+from mailroom.subscribers import load_subscribers, count_by_group, count_consented, subscribers_since, subscribers_from, import_subscribers
 from mailroom.dates import next_send_date
 from mailroom.checks import check_issue_lines
 from mailroom.issues import load_issue
@@ -59,6 +59,15 @@ def main() -> None:
             for result in results:
                 print(f"Line {result.line}: {result.message}")
             sys.exit(1)
+    elif command == "import":
+        if len(sys.argv) < 3:
+            print("Usage: mailroom import <file>")
+            sys.exit(1)
+        accepted, rejected = import_subscribers(sys.argv[2])
+        for sub in accepted:
+            print(f"Accepted: {sub.full_name}")
+        for name, reason in rejected:
+            print(f"Rejected: {name} ({reason})")
     else:
         print(f"Unknown command: {command}")
 
