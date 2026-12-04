@@ -1,5 +1,5 @@
 from datetime import date
-from mailroom.subscribers import load_subscribers, count_by_group, count_consented, subscribers_since, subscribers_from
+from mailroom.subscribers import load_subscribers, count_by_group, count_consented, subscribers_since, subscribers_from, import_subscribers
 from mailroom.dates import next_send_date
 from mailroom.checks import check_subject, check_issue, check_issue_lines
 from mailroom.issues import load_issue, parse_issue
@@ -345,3 +345,53 @@ def test_personalize_ayesha():
     assert "Hi Ayesha," in result
     assert "{{first_name}}" not in result
     assert "{{unsubscribe_url}}" in result
+
+
+def test_import_5_accepted():
+    accepted, rejected = import_subscribers("data/new-signups.csv")
+    assert len(accepted) == 5
+
+
+def test_import_3_rejected():
+    accepted, rejected = import_subscribers("data/new-signups.csv")
+    assert len(rejected) == 3
+
+
+def test_import_accepted_maria():
+    accepted, rejected = import_subscribers("data/new-signups.csv")
+    assert accepted[0].first_name == "Maria"
+
+
+def test_import_accepted_hana():
+    accepted, rejected = import_subscribers("data/new-signups.csv")
+    assert accepted[1].first_name == "Hana"
+
+
+def test_import_accepted_sara():
+    accepted, rejected = import_subscribers("data/new-signups.csv")
+    assert accepted[2].first_name == "Sara"
+
+
+def test_import_accepted_tom():
+    accepted, rejected = import_subscribers("data/new-signups.csv")
+    assert accepted[3].first_name == "Tom"
+
+
+def test_import_accepted_ines():
+    accepted, rejected = import_subscribers("data/new-signups.csv")
+    assert accepted[4].first_name == "Ines"
+
+
+def test_import_rejected_omar():
+    accepted, rejected = import_subscribers("data/new-signups.csv")
+    assert rejected[0][0] == "Omar Farooq"
+
+
+def test_import_rejected_lena():
+    accepted, rejected = import_subscribers("data/new-signups.csv")
+    assert rejected[1][0] == "Lena Weber"
+
+
+def test_import_rejected_kofi():
+    accepted, rejected = import_subscribers("data/new-signups.csv")
+    assert rejected[2][0] == "Kofi Mensah"
