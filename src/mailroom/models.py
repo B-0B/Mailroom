@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from datetime import date
 
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, EmailStr, field_validator
 
 VALID_GROUPS = ["tea-curious", "gift-buyers", "daily-drinkers"]
 
@@ -9,7 +9,7 @@ VALID_GROUPS = ["tea-curious", "gift-buyers", "daily-drinkers"]
 class Subscriber(BaseModel):
     first_name: str
     last_name: str
-    email: str
+    email: EmailStr
     group: str
     joined_on: str
     consent: str
@@ -25,13 +25,6 @@ class Subscriber(BaseModel):
             raise ValueError("group must be one of: " + ", ".join(VALID_GROUPS))
         return v
 
-    @field_validator("email")
-    @classmethod
-    def email_not_empty(cls, v: str) -> str:
-        if v.strip() == "":
-            raise ValueError("email must not be empty")
-        return v
-
     @field_validator("consent")
     @classmethod
     def consent_not_empty(cls, v: str) -> str:
@@ -39,22 +32,14 @@ class Subscriber(BaseModel):
             raise ValueError("consent must not be empty")
         return v
 
-    @field_validator("joined_on", mode="before")
+    @field_validator("joined_on")
     @classmethod
     def joined_on_valid_date(cls, v: str) -> str:
         try:
             date.fromisoformat(v)
             return v
         except ValueError:
-            pass
-        parts = v.split("/")
-        if len(parts) == 3:
-            try:
-                d = date(int(parts[2]), int(parts[1]), int(parts[0]))
-                return d.isoformat()
-            except ValueError:
-                pass
-        raise ValueError("invalid date: " + v)
+            raise ValueError("invalid date: " + v)
 
 
 @dataclass
