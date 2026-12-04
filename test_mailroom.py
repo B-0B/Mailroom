@@ -347,14 +347,14 @@ def test_personalize_ayesha():
     assert "{{unsubscribe_url}}" in result
 
 
-def test_import_5_accepted():
+def test_import_4_accepted():
     accepted, rejected = import_subscribers("data/new-signups.csv")
-    assert len(accepted) == 5
+    assert len(accepted) == 4
 
 
-def test_import_3_rejected():
+def test_import_4_rejected():
     accepted, rejected = import_subscribers("data/new-signups.csv")
-    assert len(rejected) == 3
+    assert len(rejected) == 4
 
 
 def test_import_accepted_maria():
@@ -362,24 +362,19 @@ def test_import_accepted_maria():
     assert accepted[0].first_name == "Maria"
 
 
-def test_import_accepted_hana():
-    accepted, rejected = import_subscribers("data/new-signups.csv")
-    assert accepted[1].first_name == "Hana"
-
-
 def test_import_accepted_sara():
     accepted, rejected = import_subscribers("data/new-signups.csv")
-    assert accepted[2].first_name == "Sara"
+    assert accepted[1].first_name == "Sara"
 
 
 def test_import_accepted_tom():
     accepted, rejected = import_subscribers("data/new-signups.csv")
-    assert accepted[3].first_name == "Tom"
+    assert accepted[2].first_name == "Tom"
 
 
 def test_import_accepted_ines():
     accepted, rejected = import_subscribers("data/new-signups.csv")
-    assert accepted[4].first_name == "Ines"
+    assert accepted[3].first_name == "Ines"
 
 
 def test_import_rejected_omar():
@@ -395,3 +390,25 @@ def test_import_rejected_lena():
 def test_import_rejected_kofi():
     accepted, rejected = import_subscribers("data/new-signups.csv")
     assert rejected[2][0] == "Kofi Mensah"
+
+
+def test_import_rejected_hana():
+    accepted, rejected = import_subscribers("data/new-signups.csv")
+    assert rejected[3][0] == "Hana Sato"
+
+
+def test_not_an_email_rejected():
+    from pydantic import ValidationError
+    from mailroom.models import Subscriber
+    try:
+        Subscriber(
+            first_name="Test",
+            last_name="User",
+            email="not-an-email",
+            group="tea-curious",
+            joined_on="2026-01-01",
+            consent="waitlist form",
+        )
+        assert False, "Should have raised ValidationError"
+    except ValidationError:
+        pass
