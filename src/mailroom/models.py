@@ -66,3 +66,24 @@ class RowProblem:
     name: str
     field: str
     message: str
+
+
+class PlanEntry(BaseModel):
+    to: EmailStr
+    subject: str
+    text: str
+
+    @field_validator("subject")
+    @classmethod
+    def subject_max_50(cls, v: str) -> str:
+        if len(v) > 50:
+            raise ValueError("Subject is longer than 50 characters")
+        return v
+
+
+@dataclass
+class PlanProblem:
+    entry: int
+    address: str
+    field: str
+    message: str

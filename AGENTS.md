@@ -13,7 +13,7 @@
 - String length is measured by Python's len() (code points), not by what the reader sees (grapheme clusters).
 - One module per job. Only the commands module (cli.py) prints.
 - Every function has type hints, and pyright must be clean.
-- Data from outside goes through the model before any code uses it.
+- Data from outside goes through the model before any code uses it. JSON read from a file is outside data: it goes through a model too.
 - Group names must match exactly. We never clean or fix them; a wrong group is rejected so whoever sent the file can fix it.
 - The model checks the shape. Our own rules check the meaning.
 - Report every problem with its row. No traceback for a user's mistake.

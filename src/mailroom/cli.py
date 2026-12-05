@@ -6,7 +6,7 @@ from mailroom.subscribers import load_subscribers, count_by_group, count_consent
 from mailroom.dates import next_send_date
 from mailroom.checks import check_issue_lines
 from mailroom.issues import load_issue
-from mailroom.send import check_and_write_plan
+from mailroom.send import check_and_write_plan, check_plan
 
 
 def main() -> None:
@@ -31,8 +31,9 @@ def main() -> None:
     sub_import.add_argument("--strict", action="store_true")
 
     sub_send = subs.add_parser("send")
-    sub_send.add_argument("file")
+    sub_send.add_argument("file", nargs="?", default="")
     sub_send.add_argument("--dry-run", action="store_true")
+    sub_send.add_argument("--from-plan", action="store_true")
     sub_send.add_argument("--run-date", default="")
 
     args = parser.parse_args()
@@ -106,18 +107,32 @@ def main() -> None:
         if len(problems) > 0:
             sys.exit(1)
     elif args.command == "send":
-        try:
-            issue = load_issue(args.file)
-        except FileNotFoundError:
-            print("File not found: " + args.file)
-            sys.exit(2)
-        subscribers = load_subscribers("data/subscribers.csv")
-        results = check_and_write_plan(issue, subscribers, str(run_date), "14 Sample Street, Example City, EX 00000", "https://aqura.example/unsubscribe", "outbox")
-        if len(results) > 0:
-            for result in results:
-                print(f"Line {result.line}: {result.message}")
-            sys.exit(1)
-        print(f"Wrote {len(subscribers)} entries to outbox/plan.json")
+        if args.from_plan:
+            count, plan_problems = check_plan("outbox/plan.json")
+            if len(plan_problems) > 0:
+                for p in plan_problems:
+                    if p.entry == 0:
+                        print(f"Plan, {p.field}: {p.message}")
+                    else:
+                        print(f"Entry {p.entry} ({p.address}), {p.field}: {p.message}")
+                sys.exit(1)
+            print(f"Plan OK: {count} entries")
+        else:
+            if args.file == "":
+                print("Usage: mailroom send <file> --dry-run --run-date <date>")
+                sys.exit(2)
+            try:
+                issue = load_issue(args.file)
+            except FileNotFoundError:
+                print("File not found: " + args.file)
+                sys.exit(2)
+            subscribers = load_subscribers("data/subscribers.csv")
+            results = check_and_write_plan(issue, subscribers, str(run_date), "14 Sample Street, Example City, EX 00000", "https://aqura.example/unsubscribe", "outbox")
+            if len(results) > 0:
+                for result in results:
+                    print(f"Line {result.line}: {result.message}")
+                sys.exit(1)
+            print(f"Wrote {len(subscribers)} entries to outbox/plan.json")
 
 
 if __name__ == "__main__":
