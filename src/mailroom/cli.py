@@ -7,7 +7,7 @@ from mailroom.subscribers import load_subscribers, count_by_group, count_consent
 from mailroom.dates import next_send_date
 from mailroom.checks import check_issue_lines
 from mailroom.issues import load_issue
-from mailroom.send import check_and_write_plan, check_plan
+from mailroom.send import check_and_write_plan, check_plan, read_plan_file
 
 
 def main() -> None:
@@ -110,13 +110,17 @@ def main() -> None:
     elif args.command == "send":
         if args.from_plan:
             try:
-                count, plan_problems = check_plan("outbox/plan.json")
+                message = read_plan_file("outbox/plan.json")
             except FileNotFoundError:
                 print("File not found: outbox/plan.json")
                 sys.exit(2)
-            except (json.JSONDecodeError, ValueError):
+            except json.JSONDecodeError:
                 print("Plan is not valid JSON: outbox/plan.json")
                 sys.exit(2)
+            if message != "":
+                print(message)
+                sys.exit(2)
+            count, plan_problems = check_plan("outbox/plan.json")
             if len(plan_problems) > 0:
                 for p in plan_problems:
                     if p.entry == 0:
