@@ -27,6 +27,7 @@ def main() -> None:
     sub_import = subs.add_parser("import")
     sub_import.add_argument("file")
     sub_import.add_argument("--run-date", default="")
+    sub_import.add_argument("--strict", action="store_true")
 
     args = parser.parse_args()
 
@@ -82,6 +83,13 @@ def main() -> None:
             print(column_problem)
             sys.exit(2)
         accepted, problems = import_subscribers(args.file, run_date)
+        if args.strict and len(problems) > 0:
+            p = problems[0]
+            if p.name == "":
+                print(f"Row {p.row}, {p.field}: {p.message}")
+            else:
+                print(f"Row {p.row} ({p.name}), {p.field}: {p.message}")
+            sys.exit(1)
         for sub in accepted:
             print(f"Accepted: {sub.full_name}")
         for problem in problems:
