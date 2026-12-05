@@ -17,6 +17,7 @@
 - Group names must match exactly. We never clean or fix them; a wrong group is rejected so whoever sent the file can fix it.
 - The model checks the shape. Our own rules check the meaning.
 - Report every problem with its row. No traceback for a user's mistake.
+- The API key and server address come from environment variables. Sending works only against localhost.
 
 ## Project layout
 

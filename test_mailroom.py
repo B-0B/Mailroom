@@ -7,7 +7,7 @@ from mailroom.models import RowProblem
 from mailroom.dates import next_send_date
 from mailroom.checks import check_subject, check_issue, check_issue_lines
 from mailroom.issues import load_issue, parse_issue
-from mailroom.send import build_plan, write_plan, check_and_write_plan, check_plan, read_plan_file
+from mailroom.send import build_plan, write_plan, check_and_write_plan, check_plan, read_plan_file, check_send_url, check_recipient, build_single_email
 
 
 subscribers = load_subscribers("data/subscribers.csv")
@@ -744,3 +744,37 @@ def test_from_plan_file_not_found():
         assert False, "Should have raised FileNotFoundError"
     except FileNotFoundError:
         pass
+
+
+def test_check_send_url_localhost_ok():
+    assert check_send_url("http://localhost:4000") == ""
+
+
+def test_check_send_url_remote_refused():
+    assert check_send_url("https://api.resend.com") != ""
+
+
+def test_check_recipient_example_ok():
+    assert check_recipient("ali@example.com") == ""
+
+
+def test_check_recipient_resend_ok():
+    assert check_recipient("delivered@resend.dev") == ""
+
+
+def test_check_recipient_gmail_refused():
+    assert check_recipient("ali@gmail.com") != ""
+
+
+def test_build_single_email_first_name_is_there():
+    issue = load_issue("issues/issue-01.md")
+    email = build_single_email(issue, "delivered@resend.dev", "14 Sample Street, Example City, EX 00000", "https://aqura.example/unsubscribe")
+    assert "Hi there," in email["text"]
+
+
+def test_build_single_email_no_placeholders():
+    issue = load_issue("issues/issue-01.md")
+    email = build_single_email(issue, "delivered@resend.dev", "14 Sample Street, Example City, EX 00000", "https://aqura.example/unsubscribe")
+    assert "{{" not in email["text"]
+    assert email["to"] == "delivered@resend.dev"
+    assert email["subject"] == "Aqura Solutions now builds websites"
