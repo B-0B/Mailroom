@@ -1,4 +1,4 @@
-import os
+import subprocess
 from datetime import date
 from mailroom.subscribers import load_subscribers, count_by_group, count_consented, subscribers_since, subscribers_from, import_subscribers
 from mailroom.models import RowProblem
@@ -428,12 +428,11 @@ def test_not_an_email_rejected():
         pass
 
 
-def test_import_empty_email_and_consent():
-    path = "data/_test_two_problems.csv"
+def test_import_empty_email_and_consent(tmp_path):
+    path = str(tmp_path / "two_problems.csv")
     with open(path, "w", encoding="utf-8") as f:
         f.write("first_name,last_name,email,group,joined_on,consent\nTest,User,,tea-curious,2026-01-01,\n")
     accepted, problems = import_subscribers(path, date(2026, 11, 20))
-    os.remove(path)
     assert len(problems) == 2
     assert problems[0].row == 2
     assert problems[0].field == "email"
@@ -443,12 +442,11 @@ def test_import_empty_email_and_consent():
     assert problems[1].message == "consent must not be empty"
 
 
-def test_import_gmail_and_after_run_date():
-    path = "data/_test_meaning_rules.csv"
+def test_import_gmail_and_after_run_date(tmp_path):
+    path = str(tmp_path / "meaning_rules.csv")
     with open(path, "w", encoding="utf-8") as f:
         f.write("first_name,last_name,email,group,joined_on,consent\nTest,User,test@gmail.com,tea-curious,2027-01-15,waitlist form\n")
     accepted, problems = import_subscribers(path, date(2026, 11, 20))
-    os.remove(path)
     assert len(problems) == 2
     assert problems[0].row == 2
     assert problems[0].field == "email"
@@ -466,8 +464,8 @@ def test_import_file_not_found():
         pass
 
 
-def test_import_wrong_columns():
-    path = "data/_test_wrong_columns.csv"
+def test_import_wrong_columns(tmp_path):
+    path = str(tmp_path / "wrong.csv")
     with open(path, "w", encoding="utf-8") as f:
         f.write("name,email\nTest,test@example.com\n")
     try:
@@ -475,4 +473,57 @@ def test_import_wrong_columns():
         assert False, "Should have raised ValueError"
     except ValueError:
         pass
-    os.remove(path)
+
+
+def test_import_columns_different_order(tmp_path):
+    path = str(tmp_path / "reordered.csv")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("consent,email,first_name,group,joined_on,last_name\nwaitlist form,ali@example.com,Ali,tea-curious,2026-01-01,Khan\n")
+    accepted, problems = import_subscribers(path, date(2026, 11, 20))
+    assert len(accepted) == 1
+    assert accepted[0].first_name == "Ali"
+
+
+def test_import_problem_has_name():
+    accepted, problems = import_subscribers("data/new-signups.csv", date(2026, 11, 20))
+    assert problems[0].name == "Omar Farooq"
+    assert problems[1].name == "Lena Weber"
+    assert problems[2].name == "Kofi Mensah"
+    assert problems[3].name == "Hana Sato"
+    assert problems[4].name == "Sara Ali"
+    assert problems[5].name == "Tom Lee"
+
+
+def test_import_problem_empty_names(tmp_path):
+    path = str(tmp_path / "empty_names.csv")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("first_name,last_name,email,group,joined_on,consent\n,,bad-email,tea-curious,2026-01-01,yes\n")
+    accepted, problems = import_subscribers(path, date(2026, 11, 20))
+    assert problems[0].name == ""
+
+
+def test_bad_run_date_exit_2():
+    result = subprocess.run(
+        ["uv", "run", "mailroom", "import", "data/new-signups.csv", "--run-date", "2026-02-30"],
+        capture_output=True, text=True
+    )
+    assert result.returncode == 2
+    assert result.stdout.strip() == "Run date must be a real date in YYYY-MM-DD form: 2026-02-30"
+
+
+def test_bad_run_date_word_exit_2():
+    result = subprocess.run(
+        ["uv", "run", "mailroom", "import", "data/new-signups.csv", "--run-date", "tomorrow"],
+        capture_output=True, text=True
+    )
+    assert result.returncode == 2
+    assert result.stdout.strip() == "Run date must be a real date in YYYY-MM-DD form: tomorrow"
+
+
+def test_bad_since_date_exit_2():
+    result = subprocess.run(
+        ["uv", "run", "mailroom", "subscribers", "--since", "not-a-date", "--run-date", "2026-11-20"],
+        capture_output=True, text=True
+    )
+    assert result.returncode == 2
+    assert result.stdout.strip() == "Since date must be a real date in YYYY-MM-DD form: not-a-date"
