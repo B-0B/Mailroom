@@ -233,6 +233,20 @@ def test_preview_not_second_line_number():
     assert results[0].line == 3
 
 
+def test_preview_not_second_and_too_long():
+    text = "Subject: Aqura Solutions now builds websites\n\nPreview: Fast, modern websites for small businesses. Founding clients get the first month free this year\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
+    assert check_issue(parse_issue(text)) == ["Preview must be the second line", "Preview is longer than 90 characters"]
+
+
+def test_preview_not_second_and_too_long_line_numbers():
+    text = "Subject: Aqura Solutions now builds websites\n\nPreview: Fast, modern websites for small businesses. Founding clients get the first month free this year\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nBest regards,\nThe Aqura Solutions team\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
+    results = check_issue_lines(parse_issue(text))
+    assert results[0].line == 3
+    assert results[0].message == "Preview must be the second line"
+    assert results[1].line == 3
+    assert results[1].message == "Preview is longer than 90 characters"
+
+
 def test_signoff_missing():
     text = "Subject: Aqura Solutions now builds websites\nPreview: Fast, modern websites for small businesses. Founding clients get the first month free.\n\nHi {{first_name}},\n\nBody.\n\n[Book a free call](https://aqura.example/web-service)\n\nYou're getting this because you joined.\nUnsubscribe: {{unsubscribe_url}}\n"
     assert check_issue(parse_issue(text)) == ["Sign-off is missing"]
