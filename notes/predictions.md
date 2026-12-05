@@ -55,3 +55,4 @@ Step 10: full_name on Subscriber returns first_name + one space + last_name. For
 Step 11: The model will accept 5 of the 8 rows in data/new-signups.csv: Maria, Hana, Sara, Tom and Ines. It will reject 3: Omar (no email), Lena (no consent) and Kofi (group "Gift Buyers" is not one of the three groups).
 Step 12: The Sara rule (address must be at @example.com) can live in the model, because everything it needs is in the row. The Tom rule (joined after the run date) cannot, because it needs the run date, which comes from outside the row. With both rules and run date 2026-11-20, only Maria and Ines are accepted.
 Step 13: Stop everything: no file, wrong columns. Report and carry on: a bad date in one row, a Gmail address, an issue with two links.
+Step 13 (Preview fix): Subject first, a blank line, then a Preview of 95 characters on line 3 gives two problems in this order: Line 3 "Preview must be the second line", then Line 3 "Preview is longer than 90 characters".
