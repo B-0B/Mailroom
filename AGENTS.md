@@ -33,7 +33,7 @@
 - Tests first. I give the expected answers, you write them as pytest tests in test_mailroom.py, show them failing, then write the code.
 - I decide the test cases and their answers. Never change an expected answer to make a test pass.
 - When something breaks, show me the full error before changing anything.
-- When I ask for output, show it in full, exactly as printed. Never summarize it.
+- When I ask for output, paste it into your reply in full, inside a code block, exactly as printed. Never summarize it. I can't see collapsed command output.
 - {{first_name}} counts as a greeting only in the body.
 - Never say a file is missing until you have listed its folder.
 
