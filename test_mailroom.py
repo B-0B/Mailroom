@@ -7,7 +7,7 @@ from mailroom.models import RowProblem
 from mailroom.dates import next_send_date
 from mailroom.checks import check_subject, check_issue, check_issue_lines
 from mailroom.issues import load_issue, parse_issue
-from mailroom.send import build_plan, write_plan, check_and_write_plan
+from mailroom.send import build_plan, write_plan, check_and_write_plan, check_plan
 
 
 subscribers = load_subscribers("data/subscribers.csv")
@@ -644,3 +644,54 @@ def test_send_good_issue_writes_plan(tmp_path):
     with open(outbox + "/plan.json", encoding="utf-8") as f:
         plan = json.load(f)
     assert len(plan["entries"]) == 24
+
+
+def test_from_plan_good(tmp_path):
+    plan_path = str(tmp_path / "plan.json")
+    with open(plan_path, "w", encoding="utf-8") as f:
+        json.dump({"run_date": "2026-12-07", "entries": [
+            {"to": "ali@example.com", "subject": "Short subject", "text": "Hi Ali,\nBody."},
+        ]}, f)
+    count, problems = check_plan(plan_path)
+    assert count == 1
+    assert len(problems) == 0
+
+
+def test_from_plan_long_subject(tmp_path):
+    plan_path = str(tmp_path / "plan.json")
+    with open(plan_path, "w", encoding="utf-8") as f:
+        json.dump({"run_date": "2026-12-07", "entries": [
+            {"to": "ali@example.com", "subject": "Short", "text": "Body."},
+            {"to": "sara@example.com", "subject": "Short", "text": "Body."},
+            {"to": "priya@example.com", "subject": "Aqura Solutions is starting a web creation service today ok!", "text": "Body."},
+        ]}, f)
+    count, problems = check_plan(plan_path)
+    assert len(problems) == 1
+    assert problems[0].entry == 3
+    assert problems[0].address == "priya@example.com"
+    assert problems[0].field == "subject"
+    assert problems[0].message == "Subject is longer than 50 characters"
+
+
+def test_from_plan_bad_date(tmp_path):
+    plan_path = str(tmp_path / "plan.json")
+    with open(plan_path, "w", encoding="utf-8") as f:
+        json.dump({"run_date": "not-a-date", "entries": [
+            {"to": "ali@example.com", "subject": "Short", "text": "Body."},
+        ]}, f)
+    count, problems = check_plan(plan_path)
+    assert len(problems) == 1
+    assert problems[0].field == "run_date"
+    assert problems[0].message == "invalid date: not-a-date"
+
+
+def test_from_plan_bad_address(tmp_path):
+    plan_path = str(tmp_path / "plan.json")
+    with open(plan_path, "w", encoding="utf-8") as f:
+        json.dump({"run_date": "2026-12-07", "entries": [
+            {"to": "not-an-email", "subject": "Short", "text": "Body."},
+        ]}, f)
+    count, problems = check_plan(plan_path)
+    assert len(problems) == 1
+    assert problems[0].entry == 1
+    assert problems[0].field == "to"
