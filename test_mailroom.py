@@ -722,6 +722,17 @@ def test_from_plan_bad_json(tmp_path):
         pass
 
 
+def test_from_plan_not_an_object(tmp_path):
+    plan_path = str(tmp_path / "plan.json")
+    with open(plan_path, "w", encoding="utf-8") as f:
+        json.dump([], f)
+    try:
+        check_plan(plan_path)
+        assert False, "Should have raised ValueError"
+    except ValueError:
+        pass
+
+
 def test_from_plan_file_not_found():
     try:
         check_plan("nonexistent/plan.json")
