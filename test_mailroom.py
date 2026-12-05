@@ -1,3 +1,4 @@
+import os
 import subprocess
 from datetime import date
 from mailroom.subscribers import load_subscribers, count_by_group, count_consented, subscribers_since, subscribers_from, import_subscribers, check_columns
@@ -5,6 +6,7 @@ from mailroom.models import RowProblem
 from mailroom.dates import next_send_date
 from mailroom.checks import check_subject, check_issue, check_issue_lines
 from mailroom.issues import load_issue, parse_issue
+from mailroom.send import build_plan, write_plan
 
 
 subscribers = load_subscribers("data/subscribers.csv")
@@ -599,3 +601,37 @@ def test_import_no_strict_full_output():
     assert lines[0] == "Accepted: Maria Lopez"
     assert lines[1] == "Accepted: Ines Costa"
     assert len(lines) == 8
+
+
+def test_send_plan_24_entries():
+    subs = load_subscribers("data/subscribers.csv")
+    issue = load_issue("issues/issue-01.md")
+    plan = build_plan(subs, issue, "14 Sample Street, Example City, EX 00000", "https://aqura.example/unsubscribe")
+    assert len(plan) == 24
+    assert plan[0]["to"] == "ayesha.khan@example.com"
+    assert "Hi Ayesha," in plan[0]["text"]
+
+
+def test_send_plan_no_placeholders():
+    subs = load_subscribers("data/subscribers.csv")
+    issue = load_issue("issues/issue-01.md")
+    plan = build_plan(subs, issue, "14 Sample Street, Example City, EX 00000", "https://aqura.example/unsubscribe")
+    for entry in plan:
+        assert "{{" not in entry["to"]
+        assert "{{" not in entry["subject"]
+        assert "{{" not in entry["text"]
+
+
+def test_send_bad_issue_no_plan(tmp_path):
+    bad_path = str(tmp_path / "bad.md")
+    with open(bad_path, "w", encoding="utf-8") as f:
+        f.write("Subject: Test\nPreview: Short.\n\nHi there,\n\nBody.\n")
+    issue = load_issue(bad_path)
+    problems = check_issue_lines(issue)
+    outbox = str(tmp_path / "outbox")
+    if len(problems) == 0:
+        subs = load_subscribers("data/subscribers.csv")
+        entries = build_plan(subs, issue, "14 Sample Street, Example City, EX 00000", "https://aqura.example/unsubscribe")
+        write_plan(entries, "2026-12-07", outbox)
+    assert len(problems) > 0
+    assert not os.path.exists(outbox + "/plan.json")
