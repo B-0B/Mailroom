@@ -527,3 +527,30 @@ def test_bad_since_date_exit_2():
     )
     assert result.returncode == 2
     assert result.stdout.strip() == "Since date must be a real date in YYYY-MM-DD form: not-a-date"
+
+
+def test_bad_since_days_exit_2():
+    result = subprocess.run(
+        ["uv", "run", "mailroom", "subscribers", "--since-days", "abc", "--run-date", "2026-11-20"],
+        capture_output=True, text=True
+    )
+    assert result.returncode == 2
+    assert "Traceback" not in result.stderr
+
+
+def test_run_date_no_value_exit_2():
+    result = subprocess.run(
+        ["uv", "run", "mailroom", "import", "data/new-signups.csv", "--run-date"],
+        capture_output=True, text=True
+    )
+    assert result.returncode == 2
+    assert "Traceback" not in result.stderr
+
+
+def test_import_no_file_exit_2():
+    result = subprocess.run(
+        ["uv", "run", "mailroom", "import"],
+        capture_output=True, text=True
+    )
+    assert result.returncode == 2
+    assert "Traceback" not in result.stderr
