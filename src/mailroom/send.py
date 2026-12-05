@@ -1,11 +1,9 @@
 import json
 import os
 
-from datetime import date
-
 from pydantic import ValidationError
 
-from mailroom.models import Subscriber, Issue, Problem, PlanEntry, PlanProblem
+from mailroom.models import Subscriber, Issue, Problem, Plan, PlanProblem
 from mailroom.checks import check_issue_lines
 
 
@@ -36,29 +34,35 @@ def check_plan(path: str) -> tuple[int, list[PlanProblem]]:
     with open(path, encoding="utf-8") as f:
         data = json.load(f)
     problems: list[PlanProblem] = []
-    run_date_str = data["run_date"]
     try:
-        date.fromisoformat(run_date_str)
-    except ValueError:
-        problems.append(PlanProblem(entry=0, address="", field="run_date", message="invalid date: " + run_date_str))
-    entries = data["entries"]
-    for i in range(len(entries)):
-        entry = entries[i]
-        address = entry["to"]
-        try:
-            PlanEntry(
-                to=entry["to"],
-                subject=entry["subject"],
-                text=entry["text"],
-            )
-        except ValidationError as e:
-            for error in e.errors():
-                field = str(error["loc"][0])
+        plan = Plan(**data)
+        return len(plan.entries), problems
+    except ValidationError as e:
+        for error in e.errors():
+            loc = error["loc"]
+            if error["type"] == "missing":
+                msg = str(loc[len(loc) - 1]) + " is missing"
+            else:
                 msg = str(error["msg"])
                 if msg.startswith("Value error, "):
                     msg = msg[len("Value error, "):]
-                problems.append(PlanProblem(entry=i + 1, address=address, field=field, message=msg))
-    return len(entries), problems
+            if len(loc) >= 3 and str(loc[0]) == "entries":
+                entry_num = int(loc[1]) + 1
+                field = str(loc[2])
+                address = ""
+                if "entries" in data:
+                    raw_index = int(loc[1])
+                    if raw_index < len(data["entries"]) and "to" in data["entries"][raw_index]:
+                        address = str(data["entries"][raw_index]["to"])
+                problems.append(PlanProblem(entry=entry_num, address=address, field=field, message=msg))
+            elif len(loc) >= 1:
+                field = str(loc[0])
+                problems.append(PlanProblem(entry=0, address="", field=field, message=msg))
+        if "entries" in data:
+            entry_count = len(data["entries"])
+        else:
+            entry_count = 0
+        return entry_count, problems
 
 
 def write_plan(entries: list[dict[str, str]], run_date: str, outbox: str) -> None:

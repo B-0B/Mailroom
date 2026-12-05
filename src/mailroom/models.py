@@ -68,6 +68,12 @@ class RowProblem:
     message: str
 
 
+def check_subject_length(subject: str) -> str:
+    if len(subject) > 50:
+        return "Subject is longer than 50 characters"
+    return ""
+
+
 class PlanEntry(BaseModel):
     to: EmailStr
     subject: str
@@ -76,9 +82,24 @@ class PlanEntry(BaseModel):
     @field_validator("subject")
     @classmethod
     def subject_max_50(cls, v: str) -> str:
-        if len(v) > 50:
-            raise ValueError("Subject is longer than 50 characters")
+        problem = check_subject_length(v)
+        if problem != "":
+            raise ValueError(problem)
         return v
+
+
+class Plan(BaseModel):
+    run_date: str
+    entries: list[PlanEntry]
+
+    @field_validator("run_date")
+    @classmethod
+    def run_date_valid(cls, v: str) -> str:
+        try:
+            date.fromisoformat(v)
+            return v
+        except ValueError:
+            raise ValueError("invalid date: " + v)
 
 
 @dataclass

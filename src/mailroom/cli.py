@@ -1,4 +1,5 @@
 import argparse
+import json
 import sys
 from datetime import date
 
@@ -108,7 +109,14 @@ def main() -> None:
             sys.exit(1)
     elif args.command == "send":
         if args.from_plan:
-            count, plan_problems = check_plan("outbox/plan.json")
+            try:
+                count, plan_problems = check_plan("outbox/plan.json")
+            except FileNotFoundError:
+                print("File not found: outbox/plan.json")
+                sys.exit(2)
+            except json.JSONDecodeError:
+                print("Plan is not valid JSON: outbox/plan.json")
+                sys.exit(2)
             if len(plan_problems) > 0:
                 for p in plan_problems:
                     if p.entry == 0:

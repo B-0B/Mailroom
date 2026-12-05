@@ -1,4 +1,4 @@
-from mailroom.models import Issue, Problem
+from mailroom.models import Issue, Problem, check_subject_length
 
 
 def check_subject(issue: Issue) -> list[str]:
@@ -20,8 +20,9 @@ def check_subject(issue: Issue) -> list[str]:
     if subject == "":
         problems.append("Subject is empty")
         return problems
-    if len(subject) > 50:
-        problems.append("Subject is longer than 50 characters")
+    length_problem = check_subject_length(subject)
+    if length_problem != "":
+        problems.append(length_problem)
     return problems
 
 
