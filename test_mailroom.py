@@ -1,5 +1,7 @@
+import os
 from datetime import date
 from mailroom.subscribers import load_subscribers, count_by_group, count_consented, subscribers_since, subscribers_from, import_subscribers
+from mailroom.models import RowProblem
 from mailroom.dates import next_send_date
 from mailroom.checks import check_subject, check_issue, check_issue_lines
 from mailroom.issues import load_issue, parse_issue
@@ -348,53 +350,65 @@ def test_personalize_ayesha():
 
 
 def test_import_2_accepted():
-    accepted, rejected = import_subscribers("data/new-signups.csv", date(2026, 11, 20))
+    accepted, problems = import_subscribers("data/new-signups.csv", date(2026, 11, 20))
     assert len(accepted) == 2
 
 
 def test_import_6_rejected():
-    accepted, rejected = import_subscribers("data/new-signups.csv", date(2026, 11, 20))
-    assert len(rejected) == 6
+    accepted, problems = import_subscribers("data/new-signups.csv", date(2026, 11, 20))
+    assert len(problems) == 6
 
 
 def test_import_accepted_maria():
-    accepted, rejected = import_subscribers("data/new-signups.csv", date(2026, 11, 20))
+    accepted, problems = import_subscribers("data/new-signups.csv", date(2026, 11, 20))
     assert accepted[0].first_name == "Maria"
 
 
 def test_import_accepted_ines():
-    accepted, rejected = import_subscribers("data/new-signups.csv", date(2026, 11, 20))
+    accepted, problems = import_subscribers("data/new-signups.csv", date(2026, 11, 20))
     assert accepted[1].first_name == "Ines"
 
 
 def test_import_rejected_omar():
-    accepted, rejected = import_subscribers("data/new-signups.csv", date(2026, 11, 20))
-    assert rejected[0][0] == "Omar Farooq"
+    accepted, problems = import_subscribers("data/new-signups.csv", date(2026, 11, 20))
+    assert problems[0].row == 3
+    assert problems[0].field == "email"
+    assert problems[0].message == "email must not be empty"
 
 
 def test_import_rejected_lena():
-    accepted, rejected = import_subscribers("data/new-signups.csv", date(2026, 11, 20))
-    assert rejected[1][0] == "Lena Weber"
+    accepted, problems = import_subscribers("data/new-signups.csv", date(2026, 11, 20))
+    assert problems[1].row == 4
+    assert problems[1].field == "consent"
+    assert problems[1].message == "consent must not be empty"
 
 
 def test_import_rejected_kofi():
-    accepted, rejected = import_subscribers("data/new-signups.csv", date(2026, 11, 20))
-    assert rejected[2][0] == "Kofi Mensah"
+    accepted, problems = import_subscribers("data/new-signups.csv", date(2026, 11, 20))
+    assert problems[2].row == 5
+    assert problems[2].field == "group"
+    assert problems[2].message == "group must be one of: tea-curious, gift-buyers, daily-drinkers"
 
 
 def test_import_rejected_hana():
-    accepted, rejected = import_subscribers("data/new-signups.csv", date(2026, 11, 20))
-    assert rejected[3][0] == "Hana Sato"
+    accepted, problems = import_subscribers("data/new-signups.csv", date(2026, 11, 20))
+    assert problems[3].row == 6
+    assert problems[3].field == "joined_on"
+    assert problems[3].message == "invalid date: 21/10/2026"
 
 
 def test_import_rejected_sara():
-    accepted, rejected = import_subscribers("data/new-signups.csv", date(2026, 11, 20))
-    assert rejected[4][0] == "Sara Ali"
+    accepted, problems = import_subscribers("data/new-signups.csv", date(2026, 11, 20))
+    assert problems[4].row == 7
+    assert problems[4].field == "email"
+    assert problems[4].message == "email must be at @example.com"
 
 
 def test_import_rejected_tom():
-    accepted, rejected = import_subscribers("data/new-signups.csv", date(2026, 11, 20))
-    assert rejected[5][0] == "Tom Lee"
+    accepted, problems = import_subscribers("data/new-signups.csv", date(2026, 11, 20))
+    assert problems[5].row == 8
+    assert problems[5].field == "joined_on"
+    assert problems[5].message == "joined after run date"
 
 
 def test_not_an_email_rejected():
@@ -412,3 +426,53 @@ def test_not_an_email_rejected():
         assert False, "Should have raised ValidationError"
     except ValidationError:
         pass
+
+
+def test_import_empty_email_and_consent():
+    path = "data/_test_two_problems.csv"
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("first_name,last_name,email,group,joined_on,consent\nTest,User,,tea-curious,2026-01-01,\n")
+    accepted, problems = import_subscribers(path, date(2026, 11, 20))
+    os.remove(path)
+    assert len(problems) == 2
+    assert problems[0].row == 2
+    assert problems[0].field == "email"
+    assert problems[0].message == "email must not be empty"
+    assert problems[1].row == 2
+    assert problems[1].field == "consent"
+    assert problems[1].message == "consent must not be empty"
+
+
+def test_import_gmail_and_after_run_date():
+    path = "data/_test_meaning_rules.csv"
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("first_name,last_name,email,group,joined_on,consent\nTest,User,test@gmail.com,tea-curious,2027-01-15,waitlist form\n")
+    accepted, problems = import_subscribers(path, date(2026, 11, 20))
+    os.remove(path)
+    assert len(problems) == 2
+    assert problems[0].row == 2
+    assert problems[0].field == "email"
+    assert problems[0].message == "email must be at @example.com"
+    assert problems[1].row == 2
+    assert problems[1].field == "joined_on"
+    assert problems[1].message == "joined after run date"
+
+
+def test_import_file_not_found():
+    try:
+        import_subscribers("data/nonexistent.csv", date(2026, 11, 20))
+        assert False, "Should have raised FileNotFoundError"
+    except FileNotFoundError:
+        pass
+
+
+def test_import_wrong_columns():
+    path = "data/_test_wrong_columns.csv"
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("name,email\nTest,test@example.com\n")
+    try:
+        import_subscribers(path, date(2026, 11, 20))
+        assert False, "Should have raised ValueError"
+    except ValueError:
+        pass
+    os.remove(path)

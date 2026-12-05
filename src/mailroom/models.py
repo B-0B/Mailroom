@@ -58,3 +58,10 @@ class Issue:
 class Problem:
     line: int
     message: str
+
+
+@dataclass
+class RowProblem:
+    row: int
+    field: str
+    message: str
