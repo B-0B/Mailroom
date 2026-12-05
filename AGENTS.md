@@ -24,7 +24,8 @@
 - issues/: newsletter issues as .md files (issue-01.md)
 - docs/: the rules an issue must follow (email-rules.md)
 - notes/: my predictions (predictions.md)
-- src/mailroom/: the package, one module per job (models, subscribers, dates, issues, checks, cli)
+- outbox/: the dry-run plan, never committed
+- src/mailroom/: the package, one module per job (models, subscribers, dates, issues, checks, send, cli)
 - test_mailroom.py: all tests
 
 ## Behaviors
