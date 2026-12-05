@@ -578,3 +578,24 @@ def test_import_no_file_exit_2():
     )
     assert result.returncode == 2
     assert "Traceback" not in result.stderr
+
+
+def test_import_strict():
+    result = subprocess.run(
+        ["uv", "run", "mailroom", "import", "data/new-signups.csv", "--run-date", "2026-11-20", "--strict"],
+        capture_output=True, text=True
+    )
+    assert result.returncode == 1
+    assert result.stdout.strip() == "Row 3 (Omar Farooq), email: email must not be empty"
+
+
+def test_import_no_strict_full_output():
+    result = subprocess.run(
+        ["uv", "run", "mailroom", "import", "data/new-signups.csv", "--run-date", "2026-11-20"],
+        capture_output=True, text=True
+    )
+    assert result.returncode == 1
+    lines = result.stdout.strip().split("\n")
+    assert lines[0] == "Accepted: Maria Lopez"
+    assert lines[1] == "Accepted: Ines Costa"
+    assert len(lines) == 8
