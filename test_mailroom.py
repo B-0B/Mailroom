@@ -754,6 +754,10 @@ def test_check_send_url_remote_refused():
     assert check_send_url("https://api.resend.com") != ""
 
 
+def test_check_send_url_tricky_refused():
+    assert check_send_url("https://api.resend.com/?next=://localhost/") != ""
+
+
 def test_check_recipient_example_ok():
     assert check_recipient("ali@example.com") == ""
 
