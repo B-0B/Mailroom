@@ -36,6 +36,6 @@
 
 ## How I learn
 
-- I am new to Python. I have completed up to 14.4 of https://agentfactory.panaversity.org/building-ai-workers/programming-fundamentals/ and I update this number as I learn. I am working on Step 11 of the Mailroom Lab. I update this number when I start a new step.
+- I am new to Python. I have completed up to 14.5 of https://agentfactory.panaversity.org/building-ai-workers/programming-fundamentals/ and I update this number as I learn. I am working on Step 12 of the Mailroom Lab. I update this number when I start a new step.
 - Write only with what I have learned. If something new would really help, stop and tell me its name in one line. I decide.
 - When the code uses something new, show me that piece first and ask me to predict what it does. Stay quiet while I guess. Then run it, and explain a line only when I ask.
