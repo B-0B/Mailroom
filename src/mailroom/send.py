@@ -1,7 +1,8 @@
 import json
 import os
 
-from mailroom.models import Subscriber, Issue
+from mailroom.models import Subscriber, Issue, Problem
+from mailroom.checks import check_issue_lines
 
 
 def build_plan(subscribers: list[Subscriber], issue: Issue, company_address: str, unsubscribe_url: str) -> list[dict[str, str]]:
@@ -16,6 +17,15 @@ def build_plan(subscribers: list[Subscriber], issue: Issue, company_address: str
             "text": text,
         })
     return entries
+
+
+def check_and_write_plan(issue: Issue, subscribers: list[Subscriber], run_date: str, company_address: str, unsubscribe_url: str, outbox: str) -> list[Problem]:
+    problems = check_issue_lines(issue)
+    if len(problems) > 0:
+        return problems
+    entries = build_plan(subscribers, issue, company_address, unsubscribe_url)
+    write_plan(entries, run_date, outbox)
+    return []
 
 
 def write_plan(entries: list[dict[str, str]], run_date: str, outbox: str) -> None:

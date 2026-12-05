@@ -6,7 +6,7 @@ from mailroom.subscribers import load_subscribers, count_by_group, count_consent
 from mailroom.dates import next_send_date
 from mailroom.checks import check_issue_lines
 from mailroom.issues import load_issue
-from mailroom.send import build_plan, write_plan
+from mailroom.send import check_and_write_plan
 
 
 def main() -> None:
@@ -111,16 +111,13 @@ def main() -> None:
         except FileNotFoundError:
             print("File not found: " + args.file)
             sys.exit(2)
-        results = check_issue_lines(issue)
+        subscribers = load_subscribers("data/subscribers.csv")
+        results = check_and_write_plan(issue, subscribers, str(run_date), "14 Sample Street, Example City, EX 00000", "https://aqura.example/unsubscribe", "outbox")
         if len(results) > 0:
             for result in results:
                 print(f"Line {result.line}: {result.message}")
             sys.exit(1)
-        subscribers = load_subscribers("data/subscribers.csv")
-        entries = build_plan(subscribers, issue, "14 Sample Street, Example City, EX 00000", "https://aqura.example/unsubscribe")
-        run_date_str = str(run_date)
-        write_plan(entries, run_date_str, "outbox")
-        print(f"Wrote {len(entries)} entries to outbox/plan.json")
+        print(f"Wrote {len(subscribers)} entries to outbox/plan.json")
 
 
 if __name__ == "__main__":
