@@ -7,7 +7,7 @@ from mailroom.models import RowProblem
 from mailroom.dates import next_send_date
 from mailroom.checks import check_subject, check_issue, check_issue_lines
 from mailroom.issues import load_issue, parse_issue
-from mailroom.send import build_plan, write_plan, check_and_write_plan, check_plan
+from mailroom.send import build_plan, write_plan, check_and_write_plan, check_plan, read_plan_file
 
 
 subscribers = load_subscribers("data/subscribers.csv")
@@ -722,15 +722,20 @@ def test_from_plan_bad_json(tmp_path):
         pass
 
 
-def test_from_plan_not_an_object(tmp_path):
+def test_read_plan_file_not_object(tmp_path):
     plan_path = str(tmp_path / "plan.json")
     with open(plan_path, "w", encoding="utf-8") as f:
         json.dump([], f)
-    try:
-        check_plan(plan_path)
-        assert False, "Should have raised ValueError"
-    except ValueError:
-        pass
+    message = read_plan_file(plan_path)
+    assert message == "Plan is not valid JSON: " + plan_path
+
+
+def test_read_plan_file_good(tmp_path):
+    plan_path = str(tmp_path / "plan.json")
+    with open(plan_path, "w", encoding="utf-8") as f:
+        json.dump({"run_date": "2026-12-07", "entries": []}, f)
+    message = read_plan_file(plan_path)
+    assert message == ""
 
 
 def test_from_plan_file_not_found():
