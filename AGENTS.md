@@ -14,6 +14,7 @@
 - One module per job. Only the commands module (cli.py) prints.
 - Every function has type hints, and pyright must be clean.
 - Data from outside goes through the model before any code uses it.
+- Group names must match exactly. We never clean or fix them; a wrong group is rejected so whoever sent the file can fix it.
 
 ## Project layout
 
