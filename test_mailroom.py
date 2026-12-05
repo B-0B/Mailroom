@@ -1,6 +1,6 @@
 import subprocess
 from datetime import date
-from mailroom.subscribers import load_subscribers, count_by_group, count_consented, subscribers_since, subscribers_from, import_subscribers
+from mailroom.subscribers import load_subscribers, count_by_group, count_consented, subscribers_since, subscribers_from, import_subscribers, check_columns
 from mailroom.models import RowProblem
 from mailroom.dates import next_send_date
 from mailroom.checks import check_subject, check_issue, check_issue_lines
@@ -478,15 +478,25 @@ def test_import_file_not_found():
         pass
 
 
-def test_import_wrong_columns(tmp_path):
+def test_check_columns_wrong(tmp_path):
     path = str(tmp_path / "wrong.csv")
     with open(path, "w", encoding="utf-8") as f:
         f.write("name,email\nTest,test@example.com\n")
-    try:
-        import_subscribers(path, date(2026, 11, 20))
-        assert False, "Should have raised ValueError"
-    except ValueError:
-        pass
+    assert check_columns(path) == "Wrong columns: expected first_name,last_name,email,group,joined_on,consent"
+
+
+def test_check_columns_right_order(tmp_path):
+    path = str(tmp_path / "right.csv")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("first_name,last_name,email,group,joined_on,consent\nAli,Khan,ali@example.com,tea-curious,2026-01-01,waitlist form\n")
+    assert check_columns(path) == ""
+
+
+def test_check_columns_different_order(tmp_path):
+    path = str(tmp_path / "reordered.csv")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("consent,email,first_name,group,joined_on,last_name\nwaitlist form,ali@example.com,Ali,tea-curious,2026-01-01,Khan\n")
+    assert check_columns(path) == ""
 
 
 def test_import_columns_different_order(tmp_path):
