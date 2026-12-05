@@ -33,6 +33,8 @@ def check_and_write_plan(issue: Issue, subscribers: list[Subscriber], run_date: 
 def check_plan(path: str) -> tuple[int, list[PlanProblem]]:
     with open(path, encoding="utf-8") as f:
         data = json.load(f)
+    if not isinstance(data, dict):
+        raise ValueError("not a JSON object")
     problems: list[PlanProblem] = []
     try:
         plan = Plan(**data)

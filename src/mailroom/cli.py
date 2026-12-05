@@ -114,7 +114,7 @@ def main() -> None:
             except FileNotFoundError:
                 print("File not found: outbox/plan.json")
                 sys.exit(2)
-            except json.JSONDecodeError:
+            except (json.JSONDecodeError, ValueError):
                 print("Plan is not valid JSON: outbox/plan.json")
                 sys.exit(2)
             if len(plan_problems) > 0:
