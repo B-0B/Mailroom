@@ -695,3 +695,36 @@ def test_from_plan_bad_address(tmp_path):
     assert len(problems) == 1
     assert problems[0].entry == 1
     assert problems[0].field == "to"
+
+
+def test_from_plan_missing_subject(tmp_path):
+    plan_path = str(tmp_path / "plan.json")
+    with open(plan_path, "w", encoding="utf-8") as f:
+        json.dump({"run_date": "2026-12-07", "entries": [
+            {"to": "a@example.com", "text": "Body."},
+        ]}, f)
+    count, problems = check_plan(plan_path)
+    assert len(problems) == 1
+    assert problems[0].entry == 1
+    assert problems[0].address == "a@example.com"
+    assert problems[0].field == "subject"
+    assert problems[0].message == "subject is missing"
+
+
+def test_from_plan_bad_json(tmp_path):
+    plan_path = str(tmp_path / "plan.json")
+    with open(plan_path, "w", encoding="utf-8") as f:
+        f.write("not valid json {{{")
+    try:
+        check_plan(plan_path)
+        assert False, "Should have raised json.JSONDecodeError"
+    except json.JSONDecodeError:
+        pass
+
+
+def test_from_plan_file_not_found():
+    try:
+        check_plan("nonexistent/plan.json")
+        assert False, "Should have raised FileNotFoundError"
+    except FileNotFoundError:
+        pass
