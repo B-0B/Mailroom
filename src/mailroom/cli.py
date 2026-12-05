@@ -2,7 +2,7 @@ import argparse
 import sys
 from datetime import date
 
-from mailroom.subscribers import load_subscribers, count_by_group, count_consented, subscribers_since, subscribers_from, import_subscribers
+from mailroom.subscribers import load_subscribers, count_by_group, count_consented, subscribers_since, subscribers_from, import_subscribers, check_columns
 from mailroom.dates import next_send_date
 from mailroom.checks import check_issue_lines
 from mailroom.issues import load_issue
@@ -74,13 +74,14 @@ def main() -> None:
             sys.exit(1)
     elif args.command == "import":
         try:
-            accepted, problems = import_subscribers(args.file, run_date)
+            column_problem = check_columns(args.file)
         except FileNotFoundError:
             print("File not found: " + args.file)
             sys.exit(2)
-        except ValueError as e:
-            print(str(e))
+        if column_problem != "":
+            print(column_problem)
             sys.exit(2)
+        accepted, problems = import_subscribers(args.file, run_date)
         for sub in accepted:
             print(f"Accepted: {sub.full_name}")
         for problem in problems:

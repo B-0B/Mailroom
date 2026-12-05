@@ -24,13 +24,19 @@ def load_subscribers(path: str) -> list[Subscriber]:
         return result
 
 
+def check_columns(path: str) -> str:
+    with open(path, encoding="utf-8") as f:
+        reader = csv.DictReader(f)
+        if set(reader.fieldnames or []) != set(EXPECTED_COLUMNS):
+            return "Wrong columns: expected " + ",".join(EXPECTED_COLUMNS)
+    return ""
+
+
 def import_subscribers(path: str, run_date: date) -> tuple[list[Subscriber], list[RowProblem]]:
     accepted: list[Subscriber] = []
     problems: list[RowProblem] = []
     with open(path, encoding="utf-8") as f:
         reader = csv.DictReader(f)
-        if set(reader.fieldnames or []) != set(EXPECTED_COLUMNS):
-            raise ValueError("Wrong columns: expected " + ",".join(EXPECTED_COLUMNS))
         row_num = 1
         for row in reader:
             row_num = row_num + 1
