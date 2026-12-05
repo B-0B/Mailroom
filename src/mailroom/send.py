@@ -1,5 +1,6 @@
 import json
 import os
+from urllib.parse import urlparse
 
 from pydantic import ValidationError
 
@@ -8,7 +9,7 @@ from mailroom.checks import check_issue_lines
 
 
 def check_send_url(url: str) -> str:
-    if "://localhost:" not in url and "://localhost/" not in url and not url.endswith("://localhost"):
+    if urlparse(url).hostname != "localhost":
         return "Sending is only allowed to localhost"
     return ""
 
