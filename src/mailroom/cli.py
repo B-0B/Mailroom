@@ -1,13 +1,16 @@
 import argparse
 import json
+import os
 import sys
 from datetime import date
+
+import httpx
 
 from mailroom.subscribers import load_subscribers, count_by_group, count_consented, subscribers_since, subscribers_from, import_subscribers, check_columns
 from mailroom.dates import next_send_date
 from mailroom.checks import check_issue_lines
 from mailroom.issues import load_issue
-from mailroom.send import check_and_write_plan, check_plan, read_plan_file
+from mailroom.send import check_and_write_plan, check_plan, read_plan_file, check_send_url, check_recipient, build_single_email
 
 
 def main() -> None:
@@ -36,6 +39,11 @@ def main() -> None:
     sub_send.add_argument("--dry-run", action="store_true")
     sub_send.add_argument("--from-plan", action="store_true")
     sub_send.add_argument("--run-date", default="")
+
+    sub_send_one = subs.add_parser("send-one")
+    sub_send_one.add_argument("file")
+    sub_send_one.add_argument("--to", required=True)
+    sub_send_one.add_argument("--run-date", default="")
 
     args = parser.parse_args()
 
@@ -145,6 +153,42 @@ def main() -> None:
                     print(f"Line {result.line}: {result.message}")
                 sys.exit(1)
             print(f"Wrote {len(subscribers)} entries to outbox/plan.json")
+    elif args.command == "send-one":
+        api_url = os.environ.get("RESEND_API_URL", "http://localhost:4000")
+        api_key = os.environ.get("RESEND_API_KEY", "re_practice")
+        url_problem = check_send_url(api_url)
+        if url_problem != "":
+            print(url_problem)
+            sys.exit(2)
+        recipient_problem = check_recipient(args.to)
+        if recipient_problem != "":
+            print(recipient_problem)
+            sys.exit(2)
+        try:
+            issue = load_issue(args.file)
+        except FileNotFoundError:
+            print("File not found: " + args.file)
+            sys.exit(2)
+        results = check_issue_lines(issue)
+        if len(results) > 0:
+            for result in results:
+                print(f"Line {result.line}: {result.message}")
+            sys.exit(1)
+        email = build_single_email(issue, args.to, "14 Sample Street, Example City, EX 00000", "https://aqura.example/unsubscribe")
+        response = httpx.post(
+            api_url + "/emails",
+            headers={"Authorization": "Bearer " + api_key},
+            json={"from": "onboarding@resend.dev", "to": email["to"], "subject": email["subject"], "text": email["text"]},
+        )
+        body = response.json()
+        print(f"Status: {response.status_code}")
+        print(f"ID: {body['id']}")
+        get_response = httpx.get(
+            api_url + "/emails/" + body["id"],
+            headers={"Authorization": "Bearer " + api_key},
+        )
+        get_body = get_response.json()
+        print(f"Email status: {get_body['status']}")
 
 
 if __name__ == "__main__":

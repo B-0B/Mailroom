@@ -7,6 +7,29 @@ from mailroom.models import Subscriber, Issue, Problem, Plan, PlanProblem
 from mailroom.checks import check_issue_lines
 
 
+def check_send_url(url: str) -> str:
+    if "://localhost:" not in url and "://localhost/" not in url and not url.endswith("://localhost"):
+        return "Sending is only allowed to localhost"
+    return ""
+
+
+def check_recipient(to: str) -> str:
+    if not to.endswith("@example.com") and not to.endswith("@resend.dev"):
+        return "Recipient must be at @example.com or @resend.dev"
+    return ""
+
+
+def build_single_email(issue: Issue, to: str, company_address: str, unsubscribe_url: str) -> dict[str, str]:
+    text = issue.personalize("there")
+    text = text.replace("{{company_address}}", company_address)
+    text = text.replace("{{unsubscribe_url}}", unsubscribe_url)
+    return {
+        "to": to,
+        "subject": issue.subject,
+        "text": text,
+    }
+
+
 def build_plan(subscribers: list[Subscriber], issue: Issue, company_address: str, unsubscribe_url: str) -> list[dict[str, str]]:
     entries: list[dict[str, str]] = []
     for sub in subscribers:
