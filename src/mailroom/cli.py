@@ -189,6 +189,7 @@ def main() -> None:
         )
         get_body = get_response.json()
         print(f"Email status: {get_body['status']}")
+        print(f"Created: {get_body['created_at'][:10]}")
 
 
 if __name__ == "__main__":
