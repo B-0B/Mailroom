@@ -347,54 +347,54 @@ def test_personalize_ayesha():
     assert "{{unsubscribe_url}}" in result
 
 
-def test_import_4_accepted():
-    accepted, rejected = import_subscribers("data/new-signups.csv")
-    assert len(accepted) == 4
+def test_import_2_accepted():
+    accepted, rejected = import_subscribers("data/new-signups.csv", date(2026, 11, 20))
+    assert len(accepted) == 2
 
 
-def test_import_4_rejected():
-    accepted, rejected = import_subscribers("data/new-signups.csv")
-    assert len(rejected) == 4
+def test_import_6_rejected():
+    accepted, rejected = import_subscribers("data/new-signups.csv", date(2026, 11, 20))
+    assert len(rejected) == 6
 
 
 def test_import_accepted_maria():
-    accepted, rejected = import_subscribers("data/new-signups.csv")
+    accepted, rejected = import_subscribers("data/new-signups.csv", date(2026, 11, 20))
     assert accepted[0].first_name == "Maria"
 
 
-def test_import_accepted_sara():
-    accepted, rejected = import_subscribers("data/new-signups.csv")
-    assert accepted[1].first_name == "Sara"
-
-
-def test_import_accepted_tom():
-    accepted, rejected = import_subscribers("data/new-signups.csv")
-    assert accepted[2].first_name == "Tom"
-
-
 def test_import_accepted_ines():
-    accepted, rejected = import_subscribers("data/new-signups.csv")
-    assert accepted[3].first_name == "Ines"
+    accepted, rejected = import_subscribers("data/new-signups.csv", date(2026, 11, 20))
+    assert accepted[1].first_name == "Ines"
 
 
 def test_import_rejected_omar():
-    accepted, rejected = import_subscribers("data/new-signups.csv")
+    accepted, rejected = import_subscribers("data/new-signups.csv", date(2026, 11, 20))
     assert rejected[0][0] == "Omar Farooq"
 
 
 def test_import_rejected_lena():
-    accepted, rejected = import_subscribers("data/new-signups.csv")
+    accepted, rejected = import_subscribers("data/new-signups.csv", date(2026, 11, 20))
     assert rejected[1][0] == "Lena Weber"
 
 
 def test_import_rejected_kofi():
-    accepted, rejected = import_subscribers("data/new-signups.csv")
+    accepted, rejected = import_subscribers("data/new-signups.csv", date(2026, 11, 20))
     assert rejected[2][0] == "Kofi Mensah"
 
 
 def test_import_rejected_hana():
-    accepted, rejected = import_subscribers("data/new-signups.csv")
+    accepted, rejected = import_subscribers("data/new-signups.csv", date(2026, 11, 20))
     assert rejected[3][0] == "Hana Sato"
+
+
+def test_import_rejected_sara():
+    accepted, rejected = import_subscribers("data/new-signups.csv", date(2026, 11, 20))
+    assert rejected[4][0] == "Sara Ali"
+
+
+def test_import_rejected_tom():
+    accepted, rejected = import_subscribers("data/new-signups.csv", date(2026, 11, 20))
+    assert rejected[5][0] == "Tom Lee"
 
 
 def test_not_an_email_rejected():
