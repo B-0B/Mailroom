@@ -59,3 +59,4 @@ Step 13 (Preview fix): Subject first, a blank line, then a Preview of 95 charact
 Step 13 (Modify): import data/new-signups.csv --run-date 2026-11-20 --strict prints only the first problem, "Row 3 (Omar Farooq), email: email must not be empty", no Accepted lines, and exits 1.
 Step 14: JSON has no dates, so the run date is written as text in YYYY-MM-DD form, like in the subscribers file: "2026-12-07". {{company_address}} is filled with "14 Sample Street, Example City, EX 00000" and {{unsubscribe_url}} with "https://aqura.example/unsubscribe".
 Step 14 (Modify): --from-plan catches my hand-edited 60-character subject in entry 3 and reports it as too long.
+Step 15: For a good email the practice server answers with status code 200, and the body is a message saying whether the email was sent.
