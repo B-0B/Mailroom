@@ -3,7 +3,9 @@ from datetime import date, timedelta
 
 from pydantic import ValidationError
 
-from mailroom.models import Subscriber
+from mailroom.models import Subscriber, RowProblem
+
+EXPECTED_COLUMNS = ["first_name", "last_name", "email", "group", "joined_on", "consent"]
 
 
 def load_subscribers(path: str) -> list[Subscriber]:
@@ -22,11 +24,20 @@ def load_subscribers(path: str) -> list[Subscriber]:
         return result
 
 
-def import_subscribers(path: str, run_date: date) -> tuple[list[Subscriber], list[tuple[str, str]]]:
+def import_subscribers(path: str, run_date: date) -> tuple[list[Subscriber], list[RowProblem]]:
     accepted: list[Subscriber] = []
-    rejected: list[tuple[str, str]] = []
+    problems: list[RowProblem] = []
     with open(path, encoding="utf-8") as f:
-        for row in csv.DictReader(f):
+        reader = csv.DictReader(f)
+        if list(reader.fieldnames or []) != EXPECTED_COLUMNS:
+            raise ValueError("Wrong columns: expected " + ",".join(EXPECTED_COLUMNS))
+        row_num = 1
+        for row in reader:
+            row_num = row_num + 1
+            row_problems: list[RowProblem] = []
+            email_empty = row["email"].strip() == ""
+            if email_empty:
+                row_problems.append(RowProblem(row=row_num, field="email", message="email must not be empty"))
             try:
                 sub = Subscriber(
                     first_name=row["first_name"],
@@ -37,20 +48,25 @@ def import_subscribers(path: str, run_date: date) -> tuple[list[Subscriber], lis
                     consent=row["consent"],
                 )
             except ValidationError as e:
-                name = row["first_name"] + " " + row["last_name"]
-                msg = str(e.errors()[0]["msg"])
-                if msg.startswith("Value error, "):
-                    msg = msg[len("Value error, "):]
-                rejected.append((name, msg))
+                for error in e.errors():
+                    field = str(error["loc"][0])
+                    if field == "email" and email_empty:
+                        continue
+                    msg = str(error["msg"])
+                    if msg.startswith("Value error, "):
+                        msg = msg[len("Value error, "):]
+                    row_problems.append(RowProblem(row=row_num, field=field, message=msg))
+                problems = problems + row_problems
                 continue
-            name = sub.first_name + " " + sub.last_name
             if not sub.email.endswith("@example.com"):
-                rejected.append((name, "email must be at @example.com"))
-            elif date.fromisoformat(sub.joined_on) > run_date:
-                rejected.append((name, "joined after run date"))
+                row_problems.append(RowProblem(row=row_num, field="email", message="email must be at @example.com"))
+            if date.fromisoformat(sub.joined_on) > run_date:
+                row_problems.append(RowProblem(row=row_num, field="joined_on", message="joined after run date"))
+            if len(row_problems) > 0:
+                problems = problems + row_problems
             else:
                 accepted.append(sub)
-    return accepted, rejected
+    return accepted, problems
 
 
 def count_by_group(subscribers: list[Subscriber]) -> dict[str, int]:

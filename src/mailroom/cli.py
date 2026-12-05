@@ -51,7 +51,11 @@ def main() -> None:
         if len(sys.argv) < 3:
             print("Usage: mailroom check <issue-file>")
             sys.exit(1)
-        issue = load_issue(sys.argv[2])
+        try:
+            issue = load_issue(sys.argv[2])
+        except FileNotFoundError:
+            print("File not found: " + sys.argv[2])
+            sys.exit(2)
         results = check_issue_lines(issue)
         if len(results) == 0:
             print("OK")
@@ -63,11 +67,20 @@ def main() -> None:
         if len(sys.argv) < 3:
             print("Usage: mailroom import <file>")
             sys.exit(1)
-        accepted, rejected = import_subscribers(sys.argv[2], run_date)
+        try:
+            accepted, problems = import_subscribers(sys.argv[2], run_date)
+        except FileNotFoundError:
+            print("File not found: " + sys.argv[2])
+            sys.exit(2)
+        except ValueError as e:
+            print(str(e))
+            sys.exit(2)
         for sub in accepted:
             print(f"Accepted: {sub.full_name}")
-        for name, reason in rejected:
-            print(f"Rejected: {name} ({reason})")
+        for problem in problems:
+            print(f"Row {problem.row}, {problem.field}: {problem.message}")
+        if len(problems) > 0:
+            sys.exit(1)
     else:
         print(f"Unknown command: {command}")
 
