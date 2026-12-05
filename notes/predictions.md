@@ -56,3 +56,4 @@ Step 11: The model will accept 5 of the 8 rows in data/new-signups.csv: Maria, H
 Step 12: The Sara rule (address must be at @example.com) can live in the model, because everything it needs is in the row. The Tom rule (joined after the run date) cannot, because it needs the run date, which comes from outside the row. With both rules and run date 2026-11-20, only Maria and Ines are accepted.
 Step 13: Stop everything: no file, wrong columns. Report and carry on: a bad date in one row, a Gmail address, an issue with two links.
 Step 13 (Preview fix): Subject first, a blank line, then a Preview of 95 characters on line 3 gives two problems in this order: Line 3 "Preview must be the second line", then Line 3 "Preview is longer than 90 characters".
+Step 13 (Modify): import data/new-signups.csv --run-date 2026-11-20 --strict prints only the first problem, "Row 3 (Omar Farooq), email: email must not be empty", no Accepted lines, and exits 1.
