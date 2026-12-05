@@ -63,5 +63,6 @@ class Problem:
 @dataclass
 class RowProblem:
     row: int
+    name: str
     field: str
     message: str

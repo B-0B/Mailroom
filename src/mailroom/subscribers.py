@@ -29,15 +29,21 @@ def import_subscribers(path: str, run_date: date) -> tuple[list[Subscriber], lis
     problems: list[RowProblem] = []
     with open(path, encoding="utf-8") as f:
         reader = csv.DictReader(f)
-        if list(reader.fieldnames or []) != EXPECTED_COLUMNS:
+        if set(reader.fieldnames or []) != set(EXPECTED_COLUMNS):
             raise ValueError("Wrong columns: expected " + ",".join(EXPECTED_COLUMNS))
         row_num = 1
         for row in reader:
             row_num = row_num + 1
             row_problems: list[RowProblem] = []
+            first = row["first_name"].strip()
+            last = row["last_name"].strip()
+            if first == "" and last == "":
+                name = ""
+            else:
+                name = row["first_name"] + " " + row["last_name"]
             email_empty = row["email"].strip() == ""
             if email_empty:
-                row_problems.append(RowProblem(row=row_num, field="email", message="email must not be empty"))
+                row_problems.append(RowProblem(row=row_num, name=name, field="email", message="email must not be empty"))
             try:
                 sub = Subscriber(
                     first_name=row["first_name"],
@@ -55,13 +61,13 @@ def import_subscribers(path: str, run_date: date) -> tuple[list[Subscriber], lis
                     msg = str(error["msg"])
                     if msg.startswith("Value error, "):
                         msg = msg[len("Value error, "):]
-                    row_problems.append(RowProblem(row=row_num, field=field, message=msg))
+                    row_problems.append(RowProblem(row=row_num, name=name, field=field, message=msg))
                 problems = problems + row_problems
                 continue
             if not sub.email.endswith("@example.com"):
-                row_problems.append(RowProblem(row=row_num, field="email", message="email must be at @example.com"))
+                row_problems.append(RowProblem(row=row_num, name=name, field="email", message="email must be at @example.com"))
             if date.fromisoformat(sub.joined_on) > run_date:
-                row_problems.append(RowProblem(row=row_num, field="joined_on", message="joined after run date"))
+                row_problems.append(RowProblem(row=row_num, name=name, field="joined_on", message="joined after run date"))
             if len(row_problems) > 0:
                 problems = problems + row_problems
             else:

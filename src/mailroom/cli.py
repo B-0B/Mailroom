@@ -20,7 +20,11 @@ def main() -> None:
     i = 2
     while i < len(sys.argv):
         if sys.argv[i] == "--run-date":
-            run_date = date.fromisoformat(sys.argv[i + 1])
+            try:
+                run_date = date.fromisoformat(sys.argv[i + 1])
+            except ValueError:
+                print("Run date must be a real date in YYYY-MM-DD form: " + sys.argv[i + 1])
+                sys.exit(2)
             i = i + 2
         elif sys.argv[i] == "--since-days":
             since_days = int(sys.argv[i + 1])
@@ -34,7 +38,12 @@ def main() -> None:
     if command == "subscribers":
         subscribers = load_subscribers("data/subscribers.csv")
         if since_date != "":
-            subscribers = subscribers_from(subscribers, date.fromisoformat(since_date), run_date)
+            try:
+                since = date.fromisoformat(since_date)
+            except ValueError:
+                print("Since date must be a real date in YYYY-MM-DD form: " + since_date)
+                sys.exit(2)
+            subscribers = subscribers_from(subscribers, since, run_date)
             print(f"Since {since_date} (to {run_date}): {len(subscribers)}")
         elif since_days > 0:
             subscribers = subscribers_since(subscribers, since_days, run_date)
@@ -78,7 +87,10 @@ def main() -> None:
         for sub in accepted:
             print(f"Accepted: {sub.full_name}")
         for problem in problems:
-            print(f"Row {problem.row}, {problem.field}: {problem.message}")
+            if problem.name == "":
+                print(f"Row {problem.row}, {problem.field}: {problem.message}")
+            else:
+                print(f"Row {problem.row} ({problem.name}), {problem.field}: {problem.message}")
         if len(problems) > 0:
             sys.exit(1)
     else:
