@@ -1,3 +1,4 @@
+import json
 import os
 import subprocess
 from datetime import date
@@ -6,7 +7,7 @@ from mailroom.models import RowProblem
 from mailroom.dates import next_send_date
 from mailroom.checks import check_subject, check_issue, check_issue_lines
 from mailroom.issues import load_issue, parse_issue
-from mailroom.send import build_plan, write_plan
+from mailroom.send import build_plan, write_plan, check_and_write_plan
 
 
 subscribers = load_subscribers("data/subscribers.csv")
@@ -627,11 +628,19 @@ def test_send_bad_issue_no_plan(tmp_path):
     with open(bad_path, "w", encoding="utf-8") as f:
         f.write("Subject: Test\nPreview: Short.\n\nHi there,\n\nBody.\n")
     issue = load_issue(bad_path)
-    problems = check_issue_lines(issue)
+    subs = load_subscribers("data/subscribers.csv")
     outbox = str(tmp_path / "outbox")
-    if len(problems) == 0:
-        subs = load_subscribers("data/subscribers.csv")
-        entries = build_plan(subs, issue, "14 Sample Street, Example City, EX 00000", "https://aqura.example/unsubscribe")
-        write_plan(entries, "2026-12-07", outbox)
+    problems = check_and_write_plan(issue, subs, "2026-12-07", "14 Sample Street, Example City, EX 00000", "https://aqura.example/unsubscribe", outbox)
     assert len(problems) > 0
     assert not os.path.exists(outbox + "/plan.json")
+
+
+def test_send_good_issue_writes_plan(tmp_path):
+    issue = load_issue("issues/issue-01.md")
+    subs = load_subscribers("data/subscribers.csv")
+    outbox = str(tmp_path / "outbox")
+    problems = check_and_write_plan(issue, subs, "2026-12-07", "14 Sample Street, Example City, EX 00000", "https://aqura.example/unsubscribe", outbox)
+    assert len(problems) == 0
+    with open(outbox + "/plan.json", encoding="utf-8") as f:
+        plan = json.load(f)
+    assert len(plan["entries"]) == 24
