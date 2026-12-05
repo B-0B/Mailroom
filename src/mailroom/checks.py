@@ -56,9 +56,9 @@ def check_issue_lines(issue: Issue) -> list[Problem]:
             results.append(Problem(line=subject_line_num + 1, message="Preview line is missing"))
         else:
             results.append(Problem(line=2, message="Preview line is missing"))
-    elif preview_line_num != 2 and not subject_not_first:
-        results.append(Problem(line=preview_line_num, message="Preview must be the second line"))
-    elif preview_line_num > 0:
+    else:
+        if preview_line_num != 2 and not subject_not_first:
+            results.append(Problem(line=preview_line_num, message="Preview must be the second line"))
         preview = lines[preview_line_num - 1][len("Preview:"):].strip()
         if len(preview) > 90:
             results.append(Problem(line=preview_line_num, message="Preview is longer than 90 characters"))
