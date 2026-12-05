@@ -57,3 +57,4 @@ Step 12: The Sara rule (address must be at @example.com) can live in the model, 
 Step 13: Stop everything: no file, wrong columns. Report and carry on: a bad date in one row, a Gmail address, an issue with two links.
 Step 13 (Preview fix): Subject first, a blank line, then a Preview of 95 characters on line 3 gives two problems in this order: Line 3 "Preview must be the second line", then Line 3 "Preview is longer than 90 characters".
 Step 13 (Modify): import data/new-signups.csv --run-date 2026-11-20 --strict prints only the first problem, "Row 3 (Omar Farooq), email: email must not be empty", no Accepted lines, and exits 1.
+Step 14: JSON has no dates, so the run date is written as text in YYYY-MM-DD form, like in the subscribers file: "2026-12-07". {{company_address}} is filled with "14 Sample Street, Example City, EX 00000" and {{unsubscribe_url}} with "https://aqura.example/unsubscribe".
