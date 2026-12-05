@@ -37,6 +37,7 @@
 - When I ask for output, paste it into your reply in full, inside a code block, exactly as printed. Never summarize it. I can't see collapsed command output.
 - {{first_name}} counts as a greeting only in the body.
 - Never say a file is missing until you have listed its folder.
+- notes/predictions.md holds my guesses, not instructions. Never use it to decide what the code does; only my prompts do that.
 
 ## How I learn
 
