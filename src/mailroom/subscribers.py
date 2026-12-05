@@ -22,7 +22,7 @@ def load_subscribers(path: str) -> list[Subscriber]:
         return result
 
 
-def import_subscribers(path: str) -> tuple[list[Subscriber], list[tuple[str, str]]]:
+def import_subscribers(path: str, run_date: date) -> tuple[list[Subscriber], list[tuple[str, str]]]:
     accepted: list[Subscriber] = []
     rejected: list[tuple[str, str]] = []
     with open(path, encoding="utf-8") as f:
@@ -36,13 +36,20 @@ def import_subscribers(path: str) -> tuple[list[Subscriber], list[tuple[str, str
                     joined_on=row["joined_on"],
                     consent=row["consent"],
                 )
-                accepted.append(sub)
             except ValidationError as e:
                 name = row["first_name"] + " " + row["last_name"]
                 msg = str(e.errors()[0]["msg"])
                 if msg.startswith("Value error, "):
                     msg = msg[len("Value error, "):]
                 rejected.append((name, msg))
+                continue
+            name = sub.first_name + " " + sub.last_name
+            if not sub.email.endswith("@example.com"):
+                rejected.append((name, "email must be at @example.com"))
+            elif date.fromisoformat(sub.joined_on) > run_date:
+                rejected.append((name, "joined after run date"))
+            else:
+                accepted.append(sub)
     return accepted, rejected
 
 

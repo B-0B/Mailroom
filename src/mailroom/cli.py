@@ -63,7 +63,7 @@ def main() -> None:
         if len(sys.argv) < 3:
             print("Usage: mailroom import <file>")
             sys.exit(1)
-        accepted, rejected = import_subscribers(sys.argv[2])
+        accepted, rejected = import_subscribers(sys.argv[2], run_date)
         for sub in accepted:
             print(f"Accepted: {sub.full_name}")
         for name, reason in rejected:
