@@ -956,3 +956,13 @@ def test_get_email_200_no_created_at(monkeypatch):
     assert body is None
     assert result.message == "The server sent an answer Mailroom can't read (200)"
     assert result.exit_code == 1
+
+
+def test_post_email_401(monkeypatch):
+    def fake_post(url, headers, json):
+        return FakeResponse(401, {"statusCode": 401, "name": "authentication_error", "message": "API key is invalid"})
+    monkeypatch.setattr(httpx, "post", fake_post)
+    body, result = post_email("http://localhost:4000", "re_practice", {"to": "a@example.com", "subject": "Test", "text": "Hi"})
+    assert body is None
+    assert result.message == "Server refused the email (401): API key is invalid"
+    assert result.exit_code == 1
