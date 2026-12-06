@@ -1009,8 +1009,9 @@ def test_send_all_async_results_in_order(monkeypatch):
     results = asyncio.run(send_all_async("http://localhost:4000", "re_practice", entries, 0.0, 5))
     assert len(results) == 10
     for i in range(10):
-        assert results[i][0] is not None
-        assert results[i][0].id == f"id-{i}"
+        body = results[i][0]
+        assert body is not None
+        assert body.id == f"id-{i}"
 
 
 def test_send_all_async_max_concurrent(monkeypatch):

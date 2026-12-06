@@ -1,14 +1,16 @@
 import argparse
+import asyncio
 import json
 import os
 import sys
+import time
 from datetime import date
 
 from mailroom.subscribers import load_subscribers, count_by_group, count_consented, subscribers_since, subscribers_from, import_subscribers, check_columns
 from mailroom.dates import next_send_date
 from mailroom.checks import check_issue_lines
 from mailroom.issues import load_issue
-from mailroom.send import check_and_write_plan, check_plan, read_plan_file, check_send_url, check_recipient, build_single_email, post_email, get_email
+from mailroom.send import check_and_write_plan, check_plan, read_plan_file, check_send_url, check_recipient, build_single_email, build_plan, post_email, get_email, send_all, send_all_async
 
 
 def main() -> None:
@@ -37,6 +39,8 @@ def main() -> None:
     sub_send.add_argument("--dry-run", action="store_true")
     sub_send.add_argument("--from-plan", action="store_true")
     sub_send.add_argument("--run-date", default="")
+    sub_send.add_argument("--latency", type=float, default=0.0)
+    sub_send.add_argument("--at-once", type=int, default=0)
 
     sub_send_one = subs.add_parser("send-one")
     sub_send_one.add_argument("file")
@@ -148,12 +152,47 @@ def main() -> None:
                 print("File not found: " + args.file)
                 sys.exit(2)
             subscribers = load_subscribers("data/subscribers.csv")
-            results = check_and_write_plan(issue, subscribers, str(run_date), "14 Sample Street, Example City, EX 00000", "https://aqura.example/unsubscribe", "outbox")
-            if len(results) > 0:
-                for result in results:
-                    print(f"Line {result.line}: {result.message}")
-                sys.exit(1)
-            print(f"Wrote {len(subscribers)} entries to outbox/plan.json")
+            if args.dry_run:
+                results = check_and_write_plan(issue, subscribers, str(run_date), "14 Sample Street, Example City, EX 00000", "https://aqura.example/unsubscribe", "outbox")
+                if len(results) > 0:
+                    for result in results:
+                        print(f"Line {result.line}: {result.message}")
+                    sys.exit(1)
+                print(f"Wrote {len(subscribers)} entries to outbox/plan.json")
+            else:
+                check_results = check_issue_lines(issue)
+                if len(check_results) > 0:
+                    for result in check_results:
+                        print(f"Line {result.line}: {result.message}")
+                    sys.exit(1)
+                api_url = os.environ.get("RESEND_API_URL", "http://localhost:4000")
+                api_key = os.environ.get("RESEND_API_KEY", "re_practice")
+                url_problem = check_send_url(api_url)
+                if url_problem != "":
+                    print(url_problem)
+                    sys.exit(2)
+                entries = build_plan(subscribers, issue, "14 Sample Street, Example City, EX 00000", "https://aqura.example/unsubscribe")
+                for entry in entries:
+                    recipient_problem = check_recipient(entry["to"])
+                    if recipient_problem != "":
+                        print(recipient_problem)
+                        sys.exit(2)
+                start = time.perf_counter()
+                if args.at_once > 0:
+                    send_results = asyncio.run(send_all_async(api_url, api_key, entries, args.latency, args.at_once))
+                else:
+                    send_results = send_all(api_url, api_key, entries, args.latency)
+                elapsed = time.perf_counter() - start
+                had_error = False
+                for i, (body, result) in enumerate(send_results):
+                    if body is not None:
+                        print(f"{i + 1}/{len(entries)}: {entries[i]['to']} -> {body.id}")
+                    else:
+                        print(f"{i + 1}/{len(entries)}: {entries[i]['to']} FAILED: {result.message}")
+                        had_error = True
+                print(f"Sent {len(entries)} emails in {elapsed:.1f}s")
+                if had_error:
+                    sys.exit(1)
     elif args.command == "send-one":
         api_url = os.environ.get("RESEND_API_URL", "http://localhost:4000")
         api_key = os.environ.get("RESEND_API_KEY", "re_practice")

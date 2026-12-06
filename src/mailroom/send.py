@@ -1,5 +1,7 @@
+import asyncio
 import json
 import os
+import time
 from urllib.parse import urlparse
 
 import httpx
@@ -162,6 +164,56 @@ def get_email(api_url: str, api_key: str, email_id: str) -> tuple[GetEmailRespon
     except (ValidationError, TypeError):
         return None, SendResult(message="The server sent an answer Mailroom can't read (" + str(response.status_code) + ")", exit_code=1)
     return validated, SendResult(message="", exit_code=0)
+
+
+def send_all(api_url: str, api_key: str, entries: list[dict[str, str]], latency: float) -> list[tuple[PostEmailResponse | None, SendResult]]:
+    results: list[tuple[PostEmailResponse | None, SendResult]] = []
+    for entry in entries:
+        time.sleep(latency)
+        body, result = post_email(api_url, api_key, entry)
+        results.append((body, result))
+    return results
+
+
+async def post_email_async(client: httpx.AsyncClient, api_url: str, api_key: str, email: dict[str, str]) -> tuple[PostEmailResponse | None, SendResult]:
+    try:
+        response = await client.post(
+            api_url + "/emails",
+            headers={"Authorization": "Bearer " + api_key},
+            json={"from": "onboarding@resend.dev", "to": email["to"], "subject": email["subject"], "text": email["text"]},
+        )
+    except httpx.ConnectError:
+        return None, SendResult(message=NOT_RUNNING, exit_code=2)
+    except httpx.TimeoutException:
+        return None, SendResult(message="The server did not answer in time", exit_code=2)
+    try:
+        body = response.json()
+    except json.JSONDecodeError:
+        return None, SendResult(message="The server sent an answer Mailroom can't read (" + str(response.status_code) + ")", exit_code=1)
+    msg = _get_server_message(body)
+    if response.status_code >= 500:
+        return None, SendResult(message="The server failed (" + str(response.status_code) + "): " + msg, exit_code=1)
+    if response.status_code == 422:
+        return None, SendResult(message="Server refused the email: " + msg, exit_code=1)
+    if response.status_code >= 400:
+        return None, SendResult(message="Server refused the email (" + str(response.status_code) + "): " + msg, exit_code=1)
+    try:
+        validated = PostEmailResponse(**body)
+    except (ValidationError, TypeError):
+        return None, SendResult(message="The server sent an answer Mailroom can't read (" + str(response.status_code) + ")", exit_code=1)
+    return validated, SendResult(message="", exit_code=0)
+
+
+async def send_all_async(api_url: str, api_key: str, entries: list[dict[str, str]], latency: float, at_once: int) -> list[tuple[PostEmailResponse | None, SendResult]]:
+    sem = asyncio.Semaphore(at_once)
+    async def send_one(entry: dict[str, str]) -> tuple[PostEmailResponse | None, SendResult]:
+        async with sem:
+            await asyncio.sleep(latency)
+            return await post_email_async(client, api_url, api_key, entry)
+    async with httpx.AsyncClient() as client:
+        tasks = [send_one(entry) for entry in entries]
+        results = await asyncio.gather(*tasks)
+    return list(results)
 
 
 def write_plan(entries: list[dict[str, str]], run_date: str, outbox: str) -> None:
