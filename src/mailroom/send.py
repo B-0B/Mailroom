@@ -103,6 +103,12 @@ def check_plan(path: str) -> tuple[int, list[PlanProblem]]:
 NOT_RUNNING = "The practice server is not running. Start it with: npx emulate@0.12.3 start --service resend"
 
 
+def _network_error(exc: httpx.ConnectError | httpx.TimeoutException) -> SendResult:
+    if isinstance(exc, httpx.ConnectError):
+        return SendResult(message=NOT_RUNNING, exit_code=2)
+    return SendResult(message="The server did not answer in time", exit_code=2)
+
+
 def _get_server_message(body: object) -> str:
     if isinstance(body, dict) and "message" in body:
         return str(body["message"])
@@ -135,10 +141,8 @@ def post_email(api_url: str, api_key: str, email: dict[str, str]) -> tuple[PostE
             headers={"Authorization": "Bearer " + api_key},
             json={"from": "onboarding@resend.dev", "to": email["to"], "subject": email["subject"], "text": email["text"]},
         )
-    except httpx.ConnectError:
-        return None, SendResult(message=NOT_RUNNING, exit_code=2)
-    except httpx.TimeoutException:
-        return None, SendResult(message="The server did not answer in time", exit_code=2)
+    except (httpx.ConnectError, httpx.TimeoutException) as exc:
+        return None, _network_error(exc)
     return _handle_post_response(response)
 
 
@@ -148,10 +152,8 @@ def get_email(api_url: str, api_key: str, email_id: str) -> tuple[GetEmailRespon
             api_url + "/emails/" + email_id,
             headers={"Authorization": "Bearer " + api_key},
         )
-    except httpx.ConnectError:
-        return None, SendResult(message=NOT_RUNNING, exit_code=2)
-    except httpx.TimeoutException:
-        return None, SendResult(message="The server did not answer in time", exit_code=2)
+    except (httpx.ConnectError, httpx.TimeoutException) as exc:
+        return None, _network_error(exc)
     try:
         body = response.json()
     except json.JSONDecodeError:
@@ -181,11 +183,8 @@ def send_all(api_url: str, api_key: str, entries: list[dict[str, str]], latency:
                     headers={"Authorization": "Bearer " + api_key},
                     json={"from": "onboarding@resend.dev", "to": entry["to"], "subject": entry["subject"], "text": entry["text"]},
                 )
-            except httpx.ConnectError:
-                results.append((None, SendResult(message=NOT_RUNNING, exit_code=2)))
-                continue
-            except httpx.TimeoutException:
-                results.append((None, SendResult(message="The server did not answer in time", exit_code=2)))
+            except (httpx.ConnectError, httpx.TimeoutException) as exc:
+                results.append((None, _network_error(exc)))
                 continue
             results.append(_handle_post_response(response))
     return results
@@ -198,10 +197,8 @@ async def post_email_async(client: httpx.AsyncClient, api_url: str, api_key: str
             headers={"Authorization": "Bearer " + api_key},
             json={"from": "onboarding@resend.dev", "to": email["to"], "subject": email["subject"], "text": email["text"]},
         )
-    except httpx.ConnectError:
-        return None, SendResult(message=NOT_RUNNING, exit_code=2)
-    except httpx.TimeoutException:
-        return None, SendResult(message="The server did not answer in time", exit_code=2)
+    except (httpx.ConnectError, httpx.TimeoutException) as exc:
+        return None, _network_error(exc)
     return _handle_post_response(response)
 
 
