@@ -13,11 +13,11 @@ from mailroom.send import build_plan, write_plan, check_and_write_plan, check_pl
 
 
 class FakeResponse:
-    def __init__(self, status_code: int, body: dict[str, str]) -> None:
+    def __init__(self, status_code: int, body: object) -> None:
         self.status_code = status_code
         self._body = body
 
-    def json(self) -> dict[str, str]:
+    def json(self) -> object:
         return self._body
 
 
@@ -909,3 +909,30 @@ def test_get_email_timeout(monkeypatch):
     body, result = get_email("http://localhost:4000", "re_practice", "some-id")
     assert result.message == "The server did not answer in time"
     assert result.exit_code == 2
+
+
+def test_post_email_500_no_message(monkeypatch):
+    def fake_post(url, headers, json):
+        return FakeResponse(500, {})
+    monkeypatch.setattr(httpx, "post", fake_post)
+    body, result = post_email("http://localhost:4000", "re_practice", {"to": "a@example.com", "subject": "Test", "text": "Hi"})
+    assert result.message == "The server failed (500): (no message)"
+    assert result.exit_code == 1
+
+
+def test_post_email_400_wrong_key(monkeypatch):
+    def fake_post(url, headers, json):
+        return FakeResponse(400, {"error": "x"})
+    monkeypatch.setattr(httpx, "post", fake_post)
+    body, result = post_email("http://localhost:4000", "re_practice", {"to": "a@example.com", "subject": "Test", "text": "Hi"})
+    assert result.message == "Server refused the email (400): (no message)"
+    assert result.exit_code == 1
+
+
+def test_post_email_500_list_body(monkeypatch):
+    def fake_post(url, headers, json):
+        return FakeResponse(500, ["error"])
+    monkeypatch.setattr(httpx, "post", fake_post)
+    body, result = post_email("http://localhost:4000", "re_practice", {"to": "a@example.com", "subject": "Test", "text": "Hi"})
+    assert result.message == "The server failed (500): (no message)"
+    assert result.exit_code == 1
