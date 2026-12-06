@@ -156,6 +156,8 @@ def _retry_reason(response: httpx.Response | None, exc: httpx.ConnectError | htt
             return "No connection"
         return "Timeout"
     if response is not None:
+        if response.status_code == 429:
+            return "Too many requests (429)"
         return "The server failed (" + str(response.status_code) + ")"
     return "Unknown error"
 

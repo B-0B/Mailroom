@@ -185,6 +185,8 @@ def main() -> None:
                 elapsed = time.perf_counter() - start
                 had_error = False
                 for i, (body, result) in enumerate(send_results):
+                    for line in result.retries:
+                        print(line)
                     if body is not None:
                         print(f"{i + 1}/{len(entries)}: {entries[i]['to']} -> {body.id}")
                     else:
@@ -216,6 +218,8 @@ def main() -> None:
             sys.exit(1)
         email = build_single_email(issue, args.to, "14 Sample Street, Example City, EX 00000", "https://aqura.example/unsubscribe")
         body, result = post_email(api_url, api_key, email)
+        for line in result.retries:
+            print(line)
         if body is None:
             print(result.message)
             sys.exit(result.exit_code)

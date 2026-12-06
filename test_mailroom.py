@@ -1408,7 +1408,7 @@ def test_cli_send_prints_retry_lines(monkeypatch, capsys):
             return FakeResponse(200, {"id": "id-1"})
     monkeypatch.setattr(httpx, "Client", lambda: FakeSyncClient())
     monkeypatch.setattr(time, "sleep", lambda s: None)
-    one_sub = [Subscriber(first_name="Ali", last_name="Test", email="ali@example.com", group="Daily Drinkers", consent=True, signup_date="2026-10-01")]
+    one_sub = [Subscriber(first_name="Ali", last_name="Test", email="ali@example.com", group="daily-drinkers", joined_on="2026-10-01", consent="yes")]
     monkeypatch.setattr("mailroom.cli.load_subscribers", lambda path: one_sub)
     monkeypatch.setattr("sys.argv", ["mailroom", "send", "issues/issue-01.md", "--run-date", "2026-12-07"])
     main()
