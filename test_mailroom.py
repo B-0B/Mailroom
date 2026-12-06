@@ -1,6 +1,7 @@
 import json
 import os
 import subprocess
+import time
 from datetime import date
 
 import httpx
@@ -9,7 +10,7 @@ from mailroom.models import RowProblem, SendResult
 from mailroom.dates import next_send_date
 from mailroom.checks import check_subject, check_issue, check_issue_lines
 from mailroom.issues import load_issue, parse_issue
-from mailroom.send import build_plan, write_plan, check_and_write_plan, check_plan, read_plan_file, check_send_url, check_recipient, build_single_email, post_email, get_email
+from mailroom.send import build_plan, write_plan, check_and_write_plan, check_plan, read_plan_file, check_send_url, check_recipient, build_single_email, post_email, get_email, make_idempotency_key
 
 
 class FakeResponse:
@@ -1046,3 +1047,134 @@ def test_send_all_async_max_concurrent(monkeypatch):
     entries = [{"to": f"u{i}@example.com", "subject": "Test", "text": "Hi"} for i in range(10)]
     asyncio.run(send_all_async("http://localhost:4000", "re_practice", entries, 0.0, 5))
     assert max_running <= 5
+
+
+def test_idempotency_key_deterministic():
+    key1 = make_idempotency_key("Test subject", "ali@example.com")
+    key2 = make_idempotency_key("Test subject", "ali@example.com")
+    assert key1 == key2
+
+
+def test_idempotency_key_different_recipients():
+    key1 = make_idempotency_key("Test subject", "ali@example.com")
+    key2 = make_idempotency_key("Test subject", "sara@example.com")
+    assert key1 != key2
+
+
+def test_idempotency_key_different_subjects():
+    key1 = make_idempotency_key("Subject A", "ali@example.com")
+    key2 = make_idempotency_key("Subject B", "ali@example.com")
+    assert key1 != key2
+
+
+def test_post_email_retries_connect_error_3_times(monkeypatch):
+    call_count = 0
+    def fake_post(url, **kwargs):
+        nonlocal call_count
+        call_count += 1
+        raise httpx.ConnectError("refused")
+    monkeypatch.setattr(httpx, "post", fake_post)
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    body, result = post_email("http://localhost:4000", "re_practice", {"to": "a@example.com", "subject": "Test", "text": "Hi"})
+    assert call_count == 3
+    assert body is None
+
+
+def test_post_email_retries_timeout_3_times(monkeypatch):
+    call_count = 0
+    def fake_post(url, **kwargs):
+        nonlocal call_count
+        call_count += 1
+        raise httpx.TimeoutException("timed out")
+    monkeypatch.setattr(httpx, "post", fake_post)
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    body, result = post_email("http://localhost:4000", "re_practice", {"to": "a@example.com", "subject": "Test", "text": "Hi"})
+    assert call_count == 3
+    assert body is None
+
+
+def test_post_email_retries_on_500(monkeypatch):
+    call_count = 0
+    def fake_post(url, **kwargs):
+        nonlocal call_count
+        call_count += 1
+        return FakeResponse(500, {"message": "Internal Server Error"})
+    monkeypatch.setattr(httpx, "post", fake_post)
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    body, result = post_email("http://localhost:4000", "re_practice", {"to": "a@example.com", "subject": "Test", "text": "Hi"})
+    assert call_count == 3
+
+
+def test_post_email_retries_on_429(monkeypatch):
+    call_count = 0
+    def fake_post(url, **kwargs):
+        nonlocal call_count
+        call_count += 1
+        return FakeResponse(429, {"message": "Rate limit exceeded"})
+    monkeypatch.setattr(httpx, "post", fake_post)
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    body, result = post_email("http://localhost:4000", "re_practice", {"to": "a@example.com", "subject": "Test", "text": "Hi"})
+    assert call_count == 3
+
+
+def test_post_email_no_retry_on_422(monkeypatch):
+    call_count = 0
+    def fake_post(url, **kwargs):
+        nonlocal call_count
+        call_count += 1
+        return FakeResponse(422, {"message": "Missing subject"})
+    monkeypatch.setattr(httpx, "post", fake_post)
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    body, result = post_email("http://localhost:4000", "re_practice", {"to": "a@example.com", "subject": "Test", "text": "Hi"})
+    assert call_count == 1
+
+
+def test_post_email_no_retry_on_400(monkeypatch):
+    call_count = 0
+    def fake_post(url, **kwargs):
+        nonlocal call_count
+        call_count += 1
+        return FakeResponse(400, {"message": "Bad Request"})
+    monkeypatch.setattr(httpx, "post", fake_post)
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    body, result = post_email("http://localhost:4000", "re_practice", {"to": "a@example.com", "subject": "Test", "text": "Hi"})
+    assert call_count == 1
+
+
+def test_post_email_succeeds_on_second_try(monkeypatch):
+    call_count = 0
+    def fake_post(url, **kwargs):
+        nonlocal call_count
+        call_count += 1
+        if call_count == 1:
+            return FakeResponse(500, {"message": "Internal Server Error"})
+        return FakeResponse(200, {"id": "abc-123"})
+    monkeypatch.setattr(httpx, "post", fake_post)
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    body, result = post_email("http://localhost:4000", "re_practice", {"to": "a@example.com", "subject": "Test", "text": "Hi"})
+    assert call_count == 2
+    assert body is not None
+    assert body.id == "abc-123"
+
+
+def test_post_email_growing_waits(monkeypatch):
+    waits: list[float] = []
+    def fake_post(url, **kwargs):
+        raise httpx.ConnectError("refused")
+    def fake_sleep(seconds: float) -> None:
+        waits.append(seconds)
+    monkeypatch.setattr(httpx, "post", fake_post)
+    monkeypatch.setattr(time, "sleep", fake_sleep)
+    post_email("http://localhost:4000", "re_practice", {"to": "a@example.com", "subject": "Test", "text": "Hi"})
+    assert len(waits) == 2
+    assert waits[1] > waits[0]
+
+
+def test_post_email_sends_idempotency_header(monkeypatch):
+    sent_headers: dict[str, str] = {}
+    def fake_post(url, **kwargs):
+        sent_headers.update(kwargs.get("headers", {}))
+        return FakeResponse(200, {"id": "abc-123"})
+    monkeypatch.setattr(httpx, "post", fake_post)
+    post_email("http://localhost:4000", "re_practice", {"to": "a@example.com", "subject": "Test", "text": "Hi"})
+    assert "Idempotency-Key" in sent_headers
