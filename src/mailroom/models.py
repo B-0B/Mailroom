@@ -80,6 +80,15 @@ class SendResult:
     exit_code: int
 
 
+class PostEmailResponse(BaseModel):
+    id: str
+
+
+class GetEmailResponse(BaseModel):
+    status: str
+    created_at: str
+
+
 class PlanEntry(BaseModel):
     to: EmailStr
     subject: str

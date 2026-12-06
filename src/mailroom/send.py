@@ -5,7 +5,7 @@ from urllib.parse import urlparse
 import httpx
 from pydantic import ValidationError
 
-from mailroom.models import Subscriber, Issue, Problem, Plan, PlanProblem, SendResult
+from mailroom.models import Subscriber, Issue, Problem, Plan, PlanProblem, SendResult, PostEmailResponse, GetEmailResponse
 from mailroom.checks import check_issue_lines
 
 
@@ -107,7 +107,7 @@ def _get_server_message(body: object) -> str:
     return "(no message)"
 
 
-def post_email(api_url: str, api_key: str, email: dict[str, str]) -> tuple[dict[str, str], SendResult]:
+def post_email(api_url: str, api_key: str, email: dict[str, str]) -> tuple[PostEmailResponse | None, SendResult]:
     try:
         response = httpx.post(
             api_url + "/emails",
@@ -115,45 +115,47 @@ def post_email(api_url: str, api_key: str, email: dict[str, str]) -> tuple[dict[
             json={"from": "onboarding@resend.dev", "to": email["to"], "subject": email["subject"], "text": email["text"]},
         )
     except httpx.ConnectError:
-        return {}, SendResult(message=NOT_RUNNING, exit_code=2)
+        return None, SendResult(message=NOT_RUNNING, exit_code=2)
     except httpx.TimeoutException:
-        return {}, SendResult(message="The server did not answer in time", exit_code=2)
+        return None, SendResult(message="The server did not answer in time", exit_code=2)
     try:
         body = response.json()
     except json.JSONDecodeError:
-        return {}, SendResult(message="The server sent an answer Mailroom can't read (" + str(response.status_code) + ")", exit_code=1)
+        return None, SendResult(message="The server sent an answer Mailroom can't read (" + str(response.status_code) + ")", exit_code=1)
     msg = _get_server_message(body)
     if response.status_code >= 500:
-        return {}, SendResult(message="The server failed (" + str(response.status_code) + "): " + msg, exit_code=1)
+        return None, SendResult(message="The server failed (" + str(response.status_code) + "): " + msg, exit_code=1)
     if response.status_code == 422:
-        return {}, SendResult(message="Server refused the email: " + msg, exit_code=1)
+        return None, SendResult(message="Server refused the email: " + msg, exit_code=1)
     if response.status_code >= 400:
-        return {}, SendResult(message="Server refused the email (" + str(response.status_code) + "): " + msg, exit_code=1)
-    return body, SendResult(message="", exit_code=0)
+        return None, SendResult(message="Server refused the email (" + str(response.status_code) + "): " + msg, exit_code=1)
+    validated = PostEmailResponse(**body)
+    return validated, SendResult(message="", exit_code=0)
 
 
-def get_email(api_url: str, api_key: str, email_id: str) -> tuple[dict[str, str], SendResult]:
+def get_email(api_url: str, api_key: str, email_id: str) -> tuple[GetEmailResponse | None, SendResult]:
     try:
         response = httpx.get(
             api_url + "/emails/" + email_id,
             headers={"Authorization": "Bearer " + api_key},
         )
     except httpx.ConnectError:
-        return {}, SendResult(message=NOT_RUNNING, exit_code=2)
+        return None, SendResult(message=NOT_RUNNING, exit_code=2)
     except httpx.TimeoutException:
-        return {}, SendResult(message="The server did not answer in time", exit_code=2)
+        return None, SendResult(message="The server did not answer in time", exit_code=2)
     try:
         body = response.json()
     except json.JSONDecodeError:
-        return {}, SendResult(message="The server sent an answer Mailroom can't read (" + str(response.status_code) + ")", exit_code=1)
+        return None, SendResult(message="The server sent an answer Mailroom can't read (" + str(response.status_code) + ")", exit_code=1)
     msg = _get_server_message(body)
     if response.status_code >= 500:
-        return {}, SendResult(message="The server failed (" + str(response.status_code) + "): " + msg, exit_code=1)
+        return None, SendResult(message="The server failed (" + str(response.status_code) + "): " + msg, exit_code=1)
     if response.status_code == 404:
-        return {}, SendResult(message="Unknown email id: " + email_id, exit_code=1)
+        return None, SendResult(message="Unknown email id: " + email_id, exit_code=1)
     if response.status_code >= 400:
-        return {}, SendResult(message="Server refused the email (" + str(response.status_code) + "): " + msg, exit_code=1)
-    return body, SendResult(message="", exit_code=0)
+        return None, SendResult(message="Server refused the email (" + str(response.status_code) + "): " + msg, exit_code=1)
+    validated = GetEmailResponse(**body)
+    return validated, SendResult(message="", exit_code=0)
 
 
 def write_plan(entries: list[dict[str, str]], run_date: str, outbox: str) -> None:

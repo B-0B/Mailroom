@@ -177,17 +177,17 @@ def main() -> None:
             sys.exit(1)
         email = build_single_email(issue, args.to, "14 Sample Street, Example City, EX 00000", "https://aqura.example/unsubscribe")
         body, result = post_email(api_url, api_key, email)
-        if result.message != "":
+        if body is None:
             print(result.message)
             sys.exit(result.exit_code)
         print(f"Status: 200")
-        print(f"ID: {body['id']}")
-        get_body, get_result = get_email(api_url, api_key, body["id"])
-        if get_result.message != "":
+        print(f"ID: {body.id}")
+        get_body, get_result = get_email(api_url, api_key, body.id)
+        if get_body is None:
             print(get_result.message)
             sys.exit(get_result.exit_code)
-        print(f"Email status: {get_body['status']}")
-        print(f"Created: {get_body['created_at']}")
+        print(f"Email status: {get_body.status}")
+        print(f"Created: {get_body.created_at}")
     elif args.command == "status":
         api_url = os.environ.get("RESEND_API_URL", "http://localhost:4000")
         api_key = os.environ.get("RESEND_API_KEY", "re_practice")
@@ -196,11 +196,11 @@ def main() -> None:
             print(url_problem)
             sys.exit(2)
         body, result = get_email(api_url, api_key, args.id)
-        if result.message != "":
+        if body is None:
             print(result.message)
             sys.exit(result.exit_code)
-        print(f"Status: {body['status']}")
-        print(f"Created: {body['created_at']}")
+        print(f"Status: {body.status}")
+        print(f"Created: {body.created_at}")
 
 
 if __name__ == "__main__":
