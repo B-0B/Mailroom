@@ -826,6 +826,7 @@ def test_post_email_no_connection(monkeypatch):
     def fake_post(url, headers, json):
         raise httpx.ConnectError("connection refused")
     monkeypatch.setattr(httpx, "post", fake_post)
+    monkeypatch.setattr(time, "sleep", lambda s: None)
     body, result = post_email("http://localhost:4000", "re_practice", {"to": "a@example.com", "subject": "Test", "text": "Hi"})
     assert result.message == "The practice server is not running. Start it with: npx emulate@0.12.3 start --service resend"
     assert result.exit_code == 2
@@ -844,6 +845,7 @@ def test_post_email_500(monkeypatch):
     def fake_post(url, headers, json):
         return FakeResponse(500, {"message": "Internal Server Error"})
     monkeypatch.setattr(httpx, "post", fake_post)
+    monkeypatch.setattr(time, "sleep", lambda s: None)
     body, result = post_email("http://localhost:4000", "re_practice", {"to": "a@example.com", "subject": "Test", "text": "Hi"})
     assert result.message == "The server failed (500): Internal Server Error"
     assert result.exit_code == 1
@@ -880,6 +882,7 @@ def test_post_email_bad_json(monkeypatch):
     def fake_post(url, headers, json):
         return FakeBadJsonResponse(502)
     monkeypatch.setattr(httpx, "post", fake_post)
+    monkeypatch.setattr(time, "sleep", lambda s: None)
     body, result = post_email("http://localhost:4000", "re_practice", {"to": "a@example.com", "subject": "Test", "text": "Hi"})
     assert result.message == "The server sent an answer Mailroom can't read (502)"
     assert result.exit_code == 1
@@ -898,6 +901,7 @@ def test_post_email_timeout(monkeypatch):
     def fake_post(url, headers, json):
         raise httpx.TimeoutException("timed out")
     monkeypatch.setattr(httpx, "post", fake_post)
+    monkeypatch.setattr(time, "sleep", lambda s: None)
     body, result = post_email("http://localhost:4000", "re_practice", {"to": "a@example.com", "subject": "Test", "text": "Hi"})
     assert result.message == "The server did not answer in time"
     assert result.exit_code == 2
@@ -916,6 +920,7 @@ def test_post_email_500_no_message(monkeypatch):
     def fake_post(url, headers, json):
         return FakeResponse(500, {})
     monkeypatch.setattr(httpx, "post", fake_post)
+    monkeypatch.setattr(time, "sleep", lambda s: None)
     body, result = post_email("http://localhost:4000", "re_practice", {"to": "a@example.com", "subject": "Test", "text": "Hi"})
     assert result.message == "The server failed (500): (no message)"
     assert result.exit_code == 1
@@ -934,6 +939,7 @@ def test_post_email_500_list_body(monkeypatch):
     def fake_post(url, headers, json):
         return FakeResponse(500, ["error"])
     monkeypatch.setattr(httpx, "post", fake_post)
+    monkeypatch.setattr(time, "sleep", lambda s: None)
     body, result = post_email("http://localhost:4000", "re_practice", {"to": "a@example.com", "subject": "Test", "text": "Hi"})
     assert result.message == "The server failed (500): (no message)"
     assert result.exit_code == 1
@@ -1178,3 +1184,103 @@ def test_post_email_sends_idempotency_header(monkeypatch):
     monkeypatch.setattr(httpx, "post", fake_post)
     post_email("http://localhost:4000", "re_practice", {"to": "a@example.com", "subject": "Test", "text": "Hi"})
     assert "Idempotency-Key" in sent_headers
+
+
+def test_idempotency_key_same_subject_different_text():
+    key1 = make_idempotency_key("Body A.", "ali@example.com")
+    key2 = make_idempotency_key("Body B.", "ali@example.com")
+    assert key1 != key2
+
+
+def test_post_email_idempotency_key_uses_text(monkeypatch):
+    sent_headers: dict[str, str] = {}
+    def fake_post(url, **kwargs):
+        sent_headers.update(kwargs.get("headers", {}))
+        return FakeResponse(200, {"id": "abc-123"})
+    monkeypatch.setattr(httpx, "post", fake_post)
+    email = {"to": "a@example.com", "subject": "Test", "text": "Body text here"}
+    post_email("http://localhost:4000", "re_practice", email)
+    expected_key = make_idempotency_key("Body text here", "a@example.com")
+    assert sent_headers["Idempotency-Key"] == expected_key
+
+
+def test_send_all_retries_on_500(monkeypatch):
+    call_count = 0
+    class FakeSyncClient:
+        def __enter__(self) -> "FakeSyncClient":
+            return self
+        def __exit__(self, *args: object) -> None:
+            pass
+        def post(self, url: str, **kwargs: object) -> FakeResponse:
+            nonlocal call_count
+            call_count += 1
+            if call_count <= 2:
+                return FakeResponse(500, {"message": "error"})
+            return FakeResponse(200, {"id": "id-1"})
+    monkeypatch.setattr(httpx, "Client", lambda: FakeSyncClient())
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    entries = [{"to": "a@example.com", "subject": "Test", "text": "Hi"}]
+    results = send_all("http://localhost:4000", "re_practice", entries, 0.0)
+    assert call_count == 3
+    assert results[0][0] is not None
+
+
+def test_send_all_no_retry_on_422(monkeypatch):
+    call_count = 0
+    class FakeSyncClient:
+        def __enter__(self) -> "FakeSyncClient":
+            return self
+        def __exit__(self, *args: object) -> None:
+            pass
+        def post(self, url: str, **kwargs: object) -> FakeResponse:
+            nonlocal call_count
+            call_count += 1
+            return FakeResponse(422, {"message": "Missing subject"})
+    monkeypatch.setattr(httpx, "Client", lambda: FakeSyncClient())
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    entries = [{"to": "a@example.com", "subject": "Test", "text": "Hi"}]
+    results = send_all("http://localhost:4000", "re_practice", entries, 0.0)
+    assert call_count == 1
+
+
+def test_send_all_async_retries_on_500(monkeypatch):
+    import asyncio
+    from mailroom.send import send_all_async
+    call_count = 0
+    class FakeAsyncClient:
+        async def __aenter__(self) -> "FakeAsyncClient":
+            return self
+        async def __aexit__(self, *args: object) -> None:
+            pass
+        async def post(self, url: str, **kwargs: object) -> FakeResponse:
+            nonlocal call_count
+            call_count += 1
+            if call_count <= 2:
+                return FakeResponse(500, {"message": "error"})
+            return FakeResponse(200, {"id": "id-1"})
+    monkeypatch.setattr(httpx, "AsyncClient", lambda: FakeAsyncClient())
+    monkeypatch.setattr(asyncio, "sleep", lambda s: asyncio.coroutine(lambda: None)())
+    entries = [{"to": "a@example.com", "subject": "Test", "text": "Hi"}]
+    results = asyncio.run(send_all_async("http://localhost:4000", "re_practice", entries, 0.0, 5))
+    assert call_count == 3
+    assert results[0][0] is not None
+
+
+def test_send_all_async_no_retry_on_422(monkeypatch):
+    import asyncio
+    from mailroom.send import send_all_async
+    call_count = 0
+    class FakeAsyncClient:
+        async def __aenter__(self) -> "FakeAsyncClient":
+            return self
+        async def __aexit__(self, *args: object) -> None:
+            pass
+        async def post(self, url: str, **kwargs: object) -> FakeResponse:
+            nonlocal call_count
+            call_count += 1
+            return FakeResponse(422, {"message": "Missing subject"})
+    monkeypatch.setattr(httpx, "AsyncClient", lambda: FakeAsyncClient())
+    monkeypatch.setattr(asyncio, "sleep", lambda s: asyncio.coroutine(lambda: None)())
+    entries = [{"to": "a@example.com", "subject": "Test", "text": "Hi"}]
+    results = asyncio.run(send_all_async("http://localhost:4000", "re_practice", entries, 0.0, 5))
+    assert call_count == 1
