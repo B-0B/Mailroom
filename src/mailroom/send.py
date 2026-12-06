@@ -129,7 +129,10 @@ def post_email(api_url: str, api_key: str, email: dict[str, str]) -> tuple[PostE
         return None, SendResult(message="Server refused the email: " + msg, exit_code=1)
     if response.status_code >= 400:
         return None, SendResult(message="Server refused the email (" + str(response.status_code) + "): " + msg, exit_code=1)
-    validated = PostEmailResponse(**body)
+    try:
+        validated = PostEmailResponse(**body)
+    except (ValidationError, TypeError):
+        return None, SendResult(message="The server sent an answer Mailroom can't read (" + str(response.status_code) + ")", exit_code=1)
     return validated, SendResult(message="", exit_code=0)
 
 
@@ -154,7 +157,10 @@ def get_email(api_url: str, api_key: str, email_id: str) -> tuple[GetEmailRespon
         return None, SendResult(message="Unknown email id: " + email_id, exit_code=1)
     if response.status_code >= 400:
         return None, SendResult(message="Server refused the email (" + str(response.status_code) + "): " + msg, exit_code=1)
-    validated = GetEmailResponse(**body)
+    try:
+        validated = GetEmailResponse(**body)
+    except (ValidationError, TypeError):
+        return None, SendResult(message="The server sent an answer Mailroom can't read (" + str(response.status_code) + ")", exit_code=1)
     return validated, SendResult(message="", exit_code=0)
 
 
