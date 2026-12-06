@@ -43,6 +43,7 @@
 - Send with a limit on how many at once.
 - Retry only what can succeed later: no connection, timeout, 429, or 5xx. At most 3 tries with growing waits. Never retry other 4xx.
 - Every send has an idempotency key made from the issue and the recipient.
+- We send with httpx, not the resend SDK, because our code already does what the SDK leaves to us: retries, idempotency keys, handling each status, and checking every answer; and one web library is enough.
 
 ## How I learn
 
