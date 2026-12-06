@@ -4,13 +4,11 @@ import os
 import sys
 from datetime import date
 
-import httpx
-
 from mailroom.subscribers import load_subscribers, count_by_group, count_consented, subscribers_since, subscribers_from, import_subscribers, check_columns
 from mailroom.dates import next_send_date
 from mailroom.checks import check_issue_lines
 from mailroom.issues import load_issue
-from mailroom.send import check_and_write_plan, check_plan, read_plan_file, check_send_url, check_recipient, build_single_email
+from mailroom.send import check_and_write_plan, check_plan, read_plan_file, check_send_url, check_recipient, build_single_email, post_email, get_email, NOT_RUNNING
 
 
 def main() -> None:
@@ -44,6 +42,9 @@ def main() -> None:
     sub_send_one.add_argument("file")
     sub_send_one.add_argument("--to", required=True)
     sub_send_one.add_argument("--run-date", default="")
+
+    sub_status = subs.add_parser("status")
+    sub_status.add_argument("id")
 
     args = parser.parse_args()
 
@@ -175,21 +176,37 @@ def main() -> None:
                 print(f"Line {result.line}: {result.message}")
             sys.exit(1)
         email = build_single_email(issue, args.to, "14 Sample Street, Example City, EX 00000", "https://aqura.example/unsubscribe")
-        response = httpx.post(
-            api_url + "/emails",
-            headers={"Authorization": "Bearer " + api_key},
-            json={"from": "onboarding@resend.dev", "to": email["to"], "subject": email["subject"], "text": email["text"]},
-        )
-        body = response.json()
-        print(f"Status: {response.status_code}")
+        body, error = post_email(api_url, api_key, email)
+        if error != "":
+            print(error)
+            if error == NOT_RUNNING:
+                sys.exit(2)
+            sys.exit(1)
+        print(f"Status: 200")
         print(f"ID: {body['id']}")
-        get_response = httpx.get(
-            api_url + "/emails/" + body["id"],
-            headers={"Authorization": "Bearer " + api_key},
-        )
-        get_body = get_response.json()
+        get_body, get_error = get_email(api_url, api_key, body["id"])
+        if get_error != "":
+            print(get_error)
+            if get_error == NOT_RUNNING:
+                sys.exit(2)
+            sys.exit(1)
         print(f"Email status: {get_body['status']}")
         print(f"Created: {get_body['created_at']}")
+    elif args.command == "status":
+        api_url = os.environ.get("RESEND_API_URL", "http://localhost:4000")
+        api_key = os.environ.get("RESEND_API_KEY", "re_practice")
+        url_problem = check_send_url(api_url)
+        if url_problem != "":
+            print(url_problem)
+            sys.exit(2)
+        body, error = get_email(api_url, api_key, args.id)
+        if error != "":
+            print(error)
+            if error == NOT_RUNNING:
+                sys.exit(2)
+            sys.exit(1)
+        print(f"Status: {body['status']}")
+        print(f"Created: {body['created_at']}")
 
 
 if __name__ == "__main__":

@@ -98,22 +98,35 @@ def check_plan(path: str) -> tuple[int, list[PlanProblem]]:
         return entry_count, problems
 
 
+NOT_RUNNING = "The practice server is not running. Start it with: npx emulate@0.12.3 start --service resend"
+
+
 def post_email(api_url: str, api_key: str, email: dict[str, str]) -> tuple[dict[str, str], str]:
-    response = httpx.post(
-        api_url + "/emails",
-        headers={"Authorization": "Bearer " + api_key},
-        json={"from": "onboarding@resend.dev", "to": email["to"], "subject": email["subject"], "text": email["text"]},
-    )
+    try:
+        response = httpx.post(
+            api_url + "/emails",
+            headers={"Authorization": "Bearer " + api_key},
+            json={"from": "onboarding@resend.dev", "to": email["to"], "subject": email["subject"], "text": email["text"]},
+        )
+    except httpx.ConnectError:
+        return {}, NOT_RUNNING
     body = response.json()
+    if response.status_code != 200:
+        return {}, "Server refused the email: " + body["message"]
     return body, ""
 
 
 def get_email(api_url: str, api_key: str, email_id: str) -> tuple[dict[str, str], str]:
-    response = httpx.get(
-        api_url + "/emails/" + email_id,
-        headers={"Authorization": "Bearer " + api_key},
-    )
+    try:
+        response = httpx.get(
+            api_url + "/emails/" + email_id,
+            headers={"Authorization": "Bearer " + api_key},
+        )
+    except httpx.ConnectError:
+        return {}, NOT_RUNNING
     body = response.json()
+    if response.status_code == 404:
+        return {}, "Unknown email id: " + email_id
     return body, ""
 
 
