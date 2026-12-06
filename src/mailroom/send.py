@@ -101,6 +101,12 @@ def check_plan(path: str) -> tuple[int, list[PlanProblem]]:
 NOT_RUNNING = "The practice server is not running. Start it with: npx emulate@0.12.3 start --service resend"
 
 
+def _get_server_message(body: object) -> str:
+    if isinstance(body, dict) and "message" in body:
+        return str(body["message"])
+    return "(no message)"
+
+
 def post_email(api_url: str, api_key: str, email: dict[str, str]) -> tuple[dict[str, str], SendResult]:
     try:
         response = httpx.post(
@@ -116,12 +122,13 @@ def post_email(api_url: str, api_key: str, email: dict[str, str]) -> tuple[dict[
         body = response.json()
     except json.JSONDecodeError:
         return {}, SendResult(message="The server sent an answer Mailroom can't read (" + str(response.status_code) + ")", exit_code=1)
+    msg = _get_server_message(body)
     if response.status_code >= 500:
-        return {}, SendResult(message="The server failed (" + str(response.status_code) + "): " + body["message"], exit_code=1)
+        return {}, SendResult(message="The server failed (" + str(response.status_code) + "): " + msg, exit_code=1)
     if response.status_code == 422:
-        return {}, SendResult(message="Server refused the email: " + body["message"], exit_code=1)
+        return {}, SendResult(message="Server refused the email: " + msg, exit_code=1)
     if response.status_code >= 400:
-        return {}, SendResult(message="Server refused the email (" + str(response.status_code) + "): " + body["message"], exit_code=1)
+        return {}, SendResult(message="Server refused the email (" + str(response.status_code) + "): " + msg, exit_code=1)
     return body, SendResult(message="", exit_code=0)
 
 
@@ -139,12 +146,13 @@ def get_email(api_url: str, api_key: str, email_id: str) -> tuple[dict[str, str]
         body = response.json()
     except json.JSONDecodeError:
         return {}, SendResult(message="The server sent an answer Mailroom can't read (" + str(response.status_code) + ")", exit_code=1)
+    msg = _get_server_message(body)
     if response.status_code >= 500:
-        return {}, SendResult(message="The server failed (" + str(response.status_code) + "): " + body["message"], exit_code=1)
+        return {}, SendResult(message="The server failed (" + str(response.status_code) + "): " + msg, exit_code=1)
     if response.status_code == 404:
         return {}, SendResult(message="Unknown email id: " + email_id, exit_code=1)
     if response.status_code >= 400:
-        return {}, SendResult(message="Server refused the email (" + str(response.status_code) + "): " + body["message"], exit_code=1)
+        return {}, SendResult(message="Server refused the email (" + str(response.status_code) + "): " + msg, exit_code=1)
     return body, SendResult(message="", exit_code=0)
 
 
