@@ -2,6 +2,7 @@ import json
 import os
 from urllib.parse import urlparse
 
+import httpx
 from pydantic import ValidationError
 
 from mailroom.models import Subscriber, Issue, Problem, Plan, PlanProblem
@@ -95,6 +96,25 @@ def check_plan(path: str) -> tuple[int, list[PlanProblem]]:
         else:
             entry_count = 0
         return entry_count, problems
+
+
+def post_email(api_url: str, api_key: str, email: dict[str, str]) -> tuple[dict[str, str], str]:
+    response = httpx.post(
+        api_url + "/emails",
+        headers={"Authorization": "Bearer " + api_key},
+        json={"from": "onboarding@resend.dev", "to": email["to"], "subject": email["subject"], "text": email["text"]},
+    )
+    body = response.json()
+    return body, ""
+
+
+def get_email(api_url: str, api_key: str, email_id: str) -> tuple[dict[str, str], str]:
+    response = httpx.get(
+        api_url + "/emails/" + email_id,
+        headers={"Authorization": "Bearer " + api_key},
+    )
+    body = response.json()
+    return body, ""
 
 
 def write_plan(entries: list[dict[str, str]], run_date: str, outbox: str) -> None:

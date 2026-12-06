@@ -2,12 +2,23 @@ import json
 import os
 import subprocess
 from datetime import date
+
+import httpx
 from mailroom.subscribers import load_subscribers, count_by_group, count_consented, subscribers_since, subscribers_from, import_subscribers, check_columns
 from mailroom.models import RowProblem
 from mailroom.dates import next_send_date
 from mailroom.checks import check_subject, check_issue, check_issue_lines
 from mailroom.issues import load_issue, parse_issue
-from mailroom.send import build_plan, write_plan, check_and_write_plan, check_plan, read_plan_file, check_send_url, check_recipient, build_single_email
+from mailroom.send import build_plan, write_plan, check_and_write_plan, check_plan, read_plan_file, check_send_url, check_recipient, build_single_email, post_email, get_email
+
+
+class FakeResponse:
+    def __init__(self, status_code: int, body: dict[str, str]) -> None:
+        self.status_code = status_code
+        self._body = body
+
+    def json(self) -> dict[str, str]:
+        return self._body
 
 
 subscribers = load_subscribers("data/subscribers.csv")
@@ -782,3 +793,35 @@ def test_build_single_email_no_placeholders():
     assert "{{" not in email["text"]
     assert email["to"] == "delivered@resend.dev"
     assert email["subject"] == "Aqura Solutions now builds websites"
+
+
+def test_post_email_422(monkeypatch):
+    def fake_post(url, headers, json):
+        return FakeResponse(422, {"message": "Missing required field: subject"})
+    monkeypatch.setattr(httpx, "post", fake_post)
+    body, error = post_email("http://localhost:4000", "re_practice", {"to": "a@example.com", "subject": "", "text": "Hi"})
+    assert error == "Server refused the email: Missing required field: subject"
+
+
+def test_get_email_404(monkeypatch):
+    def fake_get(url, headers):
+        return FakeResponse(404, {"message": "Email not found"})
+    monkeypatch.setattr(httpx, "get", fake_get)
+    body, error = get_email("http://localhost:4000", "re_practice", "does-not-exist")
+    assert error == "Unknown email id: does-not-exist"
+
+
+def test_post_email_no_connection(monkeypatch):
+    def fake_post(url, headers, json):
+        raise httpx.ConnectError("connection refused")
+    monkeypatch.setattr(httpx, "post", fake_post)
+    body, error = post_email("http://localhost:4000", "re_practice", {"to": "a@example.com", "subject": "Test", "text": "Hi"})
+    assert error == "The practice server is not running. Start it with: npx emulate@0.12.3 start --service resend"
+
+
+def test_get_email_no_connection(monkeypatch):
+    def fake_get(url, headers):
+        raise httpx.ConnectError("connection refused")
+    monkeypatch.setattr(httpx, "get", fake_get)
+    body, error = get_email("http://localhost:4000", "re_practice", "some-id")
+    assert error == "The practice server is not running. Start it with: npx emulate@0.12.3 start --service resend"
