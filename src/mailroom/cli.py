@@ -45,6 +45,7 @@ def main() -> None:
 
     sub_status = subs.add_parser("status")
     sub_status.add_argument("id")
+    sub_status.add_argument("--run-date", default="")
 
     args = parser.parse_args()
 
