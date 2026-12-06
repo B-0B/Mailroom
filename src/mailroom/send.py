@@ -110,9 +110,18 @@ def post_email(api_url: str, api_key: str, email: dict[str, str]) -> tuple[dict[
         )
     except httpx.ConnectError:
         return {}, SendResult(message=NOT_RUNNING, exit_code=2)
-    body = response.json()
-    if response.status_code != 200:
+    except httpx.TimeoutException:
+        return {}, SendResult(message="The server did not answer in time", exit_code=2)
+    try:
+        body = response.json()
+    except json.JSONDecodeError:
+        return {}, SendResult(message="The server sent an answer Mailroom can't read (" + str(response.status_code) + ")", exit_code=1)
+    if response.status_code >= 500:
+        return {}, SendResult(message="The server failed (" + str(response.status_code) + "): " + body["message"], exit_code=1)
+    if response.status_code == 422:
         return {}, SendResult(message="Server refused the email: " + body["message"], exit_code=1)
+    if response.status_code >= 400:
+        return {}, SendResult(message="Server refused the email (" + str(response.status_code) + "): " + body["message"], exit_code=1)
     return body, SendResult(message="", exit_code=0)
 
 
@@ -124,9 +133,18 @@ def get_email(api_url: str, api_key: str, email_id: str) -> tuple[dict[str, str]
         )
     except httpx.ConnectError:
         return {}, SendResult(message=NOT_RUNNING, exit_code=2)
-    body = response.json()
+    except httpx.TimeoutException:
+        return {}, SendResult(message="The server did not answer in time", exit_code=2)
+    try:
+        body = response.json()
+    except json.JSONDecodeError:
+        return {}, SendResult(message="The server sent an answer Mailroom can't read (" + str(response.status_code) + ")", exit_code=1)
+    if response.status_code >= 500:
+        return {}, SendResult(message="The server failed (" + str(response.status_code) + "): " + body["message"], exit_code=1)
     if response.status_code == 404:
         return {}, SendResult(message="Unknown email id: " + email_id, exit_code=1)
+    if response.status_code >= 400:
+        return {}, SendResult(message="Server refused the email (" + str(response.status_code) + "): " + body["message"], exit_code=1)
     return body, SendResult(message="", exit_code=0)
 
 

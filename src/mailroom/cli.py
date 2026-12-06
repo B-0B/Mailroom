@@ -45,12 +45,11 @@ def main() -> None:
 
     sub_status = subs.add_parser("status")
     sub_status.add_argument("id")
-    sub_status.add_argument("--run-date", default="")
 
     args = parser.parse_args()
 
     run_date = date.today()
-    if args.run_date != "":
+    if hasattr(args, "run_date") and args.run_date != "":
         try:
             run_date = date.fromisoformat(args.run_date)
         except ValueError:
