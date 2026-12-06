@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 
 from pydantic import BaseModel, EmailStr, field_validator
@@ -78,6 +78,7 @@ def check_subject_length(subject: str) -> str:
 class SendResult:
     message: str
     exit_code: int
+    retries: list[str] = field(default_factory=list)
 
 
 class PostEmailResponse(BaseModel):

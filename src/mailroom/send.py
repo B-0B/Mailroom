@@ -150,9 +150,20 @@ def _handle_post_response(response: httpx.Response) -> tuple[PostEmailResponse |
     return validated, SendResult(message="", exit_code=0)
 
 
+def _retry_reason(response: httpx.Response | None, exc: httpx.ConnectError | httpx.TimeoutException | None) -> str:
+    if exc is not None:
+        if isinstance(exc, httpx.ConnectError):
+            return "No connection"
+        return "Timeout"
+    if response is not None:
+        return "The server failed (" + str(response.status_code) + ")"
+    return "Unknown error"
+
+
 def _retry_send(url: str, headers: dict[str, str], json_body: dict[str, str], client: httpx.Client | None = None) -> tuple[PostEmailResponse | None, SendResult]:
     last_exc: httpx.ConnectError | httpx.TimeoutException | None = None
     last_response: httpx.Response | None = None
+    retry_logs: list[str] = []
     for attempt in range(len(RETRY_WAITS) + 1):
         try:
             if client is not None:
@@ -164,23 +175,32 @@ def _retry_send(url: str, headers: dict[str, str], json_body: dict[str, str], cl
             last_exc = exc
             last_response = None
             if attempt < len(RETRY_WAITS):
-                time.sleep(RETRY_WAITS[attempt])
+                wait = RETRY_WAITS[attempt]
+                retry_logs.append("Retry " + str(attempt + 1) + " after " + str(wait) + "s: " + _retry_reason(None, exc))
+                time.sleep(wait)
                 continue
             break
         if _should_retry(last_response) and attempt < len(RETRY_WAITS):
-            time.sleep(RETRY_WAITS[attempt])
+            wait = RETRY_WAITS[attempt]
+            retry_logs.append("Retry " + str(attempt + 1) + " after " + str(wait) + "s: " + _retry_reason(last_response, None))
+            time.sleep(wait)
             continue
         break
     if last_exc is not None:
-        return None, _network_error(last_exc)
+        result = _network_error(last_exc)
+        result.retries = retry_logs
+        return None, result
     if last_response is not None:
-        return _handle_post_response(last_response)
-    return None, SendResult(message="Send failed", exit_code=1)
+        body, result = _handle_post_response(last_response)
+        result.retries = retry_logs
+        return body, result
+    return None, SendResult(message="Send failed", exit_code=1, retries=retry_logs)
 
 
 async def _retry_send_async(url: str, headers: dict[str, str], json_body: dict[str, str], client: httpx.AsyncClient) -> tuple[PostEmailResponse | None, SendResult]:
     last_exc: httpx.ConnectError | httpx.TimeoutException | None = None
     last_response: httpx.Response | None = None
+    retry_logs: list[str] = []
     for attempt in range(len(RETRY_WAITS) + 1):
         try:
             last_response = await client.post(url, headers=headers, json=json_body)
@@ -189,18 +209,26 @@ async def _retry_send_async(url: str, headers: dict[str, str], json_body: dict[s
             last_exc = exc
             last_response = None
             if attempt < len(RETRY_WAITS):
-                await asyncio.sleep(RETRY_WAITS[attempt])
+                wait = RETRY_WAITS[attempt]
+                retry_logs.append("Retry " + str(attempt + 1) + " after " + str(wait) + "s: " + _retry_reason(None, exc))
+                await asyncio.sleep(wait)
                 continue
             break
         if _should_retry(last_response) and attempt < len(RETRY_WAITS):
-            await asyncio.sleep(RETRY_WAITS[attempt])
+            wait = RETRY_WAITS[attempt]
+            retry_logs.append("Retry " + str(attempt + 1) + " after " + str(wait) + "s: " + _retry_reason(last_response, None))
+            await asyncio.sleep(wait)
             continue
         break
     if last_exc is not None:
-        return None, _network_error(last_exc)
+        result = _network_error(last_exc)
+        result.retries = retry_logs
+        return None, result
     if last_response is not None:
-        return _handle_post_response(last_response)
-    return None, SendResult(message="Send failed", exit_code=1)
+        body, result = _handle_post_response(last_response)
+        result.retries = retry_logs
+        return body, result
+    return None, SendResult(message="Send failed", exit_code=1, retries=retry_logs)
 
 
 def post_email(api_url: str, api_key: str, email: dict[str, str]) -> tuple[PostEmailResponse | None, SendResult]:
