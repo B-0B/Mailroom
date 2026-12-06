@@ -966,3 +966,75 @@ def test_post_email_401(monkeypatch):
     assert body is None
     assert result.message == "Server refused the email (401): API key is invalid"
     assert result.exit_code == 1
+
+
+def test_send_all_results_in_order(monkeypatch):
+    from mailroom.send import send_all
+    call_count = 0
+    def fake_post(url, headers, json):
+        nonlocal call_count
+        fake_id = f"id-{call_count}"
+        call_count += 1
+        return FakeResponse(200, {"id": fake_id})
+    monkeypatch.setattr(httpx, "post", fake_post)
+    entries = [
+        {"to": "a@example.com", "subject": "S0", "text": "Hi"},
+        {"to": "b@example.com", "subject": "S1", "text": "Hi"},
+        {"to": "c@example.com", "subject": "S2", "text": "Hi"},
+    ]
+    results = send_all("http://localhost:4000", "re_practice", entries, 0.0)
+    assert len(results) == 3
+    assert results[0][0] is not None and results[0][0].id == "id-0"
+    assert results[1][0] is not None and results[1][0].id == "id-1"
+    assert results[2][0] is not None and results[2][0].id == "id-2"
+
+
+def test_send_all_async_results_in_order(monkeypatch):
+    import asyncio
+    from mailroom.send import send_all_async
+
+    class FakeAsyncClient:
+        async def __aenter__(self):
+            return self
+        async def __aexit__(self, *args):
+            pass
+        async def post(self, url, **kwargs):
+            json_data = kwargs["json"]
+            index = json_data["subject"].split("#")[1]
+            await asyncio.sleep(0.01)
+            return FakeResponse(200, {"id": f"id-{index}"})
+
+    monkeypatch.setattr(httpx, "AsyncClient", lambda: FakeAsyncClient())
+    entries = [{"to": f"u{i}@example.com", "subject": f"Test #{i}", "text": "Hi"} for i in range(10)]
+    results = asyncio.run(send_all_async("http://localhost:4000", "re_practice", entries, 0.0, 5))
+    assert len(results) == 10
+    for i in range(10):
+        assert results[i][0] is not None
+        assert results[i][0].id == f"id-{i}"
+
+
+def test_send_all_async_max_concurrent(monkeypatch):
+    import asyncio
+    from mailroom.send import send_all_async
+
+    max_running = 0
+    running = 0
+
+    class FakeAsyncClient:
+        async def __aenter__(self):
+            return self
+        async def __aexit__(self, *args):
+            pass
+        async def post(self, url, **kwargs):
+            nonlocal running, max_running
+            running += 1
+            if running > max_running:
+                max_running = running
+            await asyncio.sleep(0.05)
+            running -= 1
+            return FakeResponse(200, {"id": "id-1"})
+
+    monkeypatch.setattr(httpx, "AsyncClient", lambda: FakeAsyncClient())
+    entries = [{"to": f"u{i}@example.com", "subject": "Test", "text": "Hi"} for i in range(10)]
+    asyncio.run(send_all_async("http://localhost:4000", "re_practice", entries, 0.0, 5))
+    assert max_running <= 5
