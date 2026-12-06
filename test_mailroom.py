@@ -971,12 +971,19 @@ def test_post_email_401(monkeypatch):
 def test_send_all_results_in_order(monkeypatch):
     from mailroom.send import send_all
     call_count = 0
-    def fake_post(url, headers, json):
-        nonlocal call_count
-        fake_id = f"id-{call_count}"
-        call_count += 1
-        return FakeResponse(200, {"id": fake_id})
-    monkeypatch.setattr(httpx, "post", fake_post)
+
+    class FakeSyncClient:
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            pass
+        def post(self, url, **kwargs):
+            nonlocal call_count
+            fake_id = f"id-{call_count}"
+            call_count += 1
+            return FakeResponse(200, {"id": fake_id})
+
+    monkeypatch.setattr(httpx, "Client", lambda: FakeSyncClient())
     entries = [
         {"to": "a@example.com", "subject": "S0", "text": "Hi"},
         {"to": "b@example.com", "subject": "S1", "text": "Hi"},
