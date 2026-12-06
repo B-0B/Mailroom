@@ -1288,3 +1288,79 @@ def test_send_all_async_no_retry_on_422(monkeypatch):
     entries = [{"to": "a@example.com", "subject": "Test", "text": "Hi"}]
     results = asyncio.run(send_all_async("http://localhost:4000", "re_practice", entries, 0.0, 5))
     assert call_count == 1
+
+
+def test_post_email_retry_logs_two_500_then_success(monkeypatch):
+    call_count = 0
+    def fake_post(url, **kwargs):
+        nonlocal call_count
+        call_count += 1
+        if call_count <= 2:
+            return FakeResponse(500, {"message": "Internal Server Error"})
+        return FakeResponse(200, {"id": "abc-123"})
+    monkeypatch.setattr(httpx, "post", fake_post)
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    body, result = post_email("http://localhost:4000", "re_practice", {"to": "a@example.com", "subject": "Test", "text": "Hi"})
+    assert body is not None
+    assert result.retries == [
+        "Retry 1 after 1s: The server failed (500)",
+        "Retry 2 after 2s: The server failed (500)",
+    ]
+
+
+def test_post_email_no_retry_no_logs(monkeypatch):
+    def fake_post(url, **kwargs):
+        return FakeResponse(200, {"id": "abc-123"})
+    monkeypatch.setattr(httpx, "post", fake_post)
+    body, result = post_email("http://localhost:4000", "re_practice", {"to": "a@example.com", "subject": "Test", "text": "Hi"})
+    assert result.retries == []
+
+
+def test_send_all_retry_logs(monkeypatch):
+    call_count = 0
+    class FakeSyncClient:
+        def __enter__(self) -> "FakeSyncClient":
+            return self
+        def __exit__(self, *args: object) -> None:
+            pass
+        def post(self, url: str, **kwargs: object) -> FakeResponse:
+            nonlocal call_count
+            call_count += 1
+            if call_count <= 2:
+                return FakeResponse(500, {"message": "Internal Server Error"})
+            return FakeResponse(200, {"id": "id-1"})
+    monkeypatch.setattr(httpx, "Client", lambda: FakeSyncClient())
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    entries = [{"to": "a@example.com", "subject": "Test", "text": "Hi"}]
+    results = send_all("http://localhost:4000", "re_practice", entries, 0.0)
+    assert results[0][1].retries == [
+        "Retry 1 after 1s: The server failed (500)",
+        "Retry 2 after 2s: The server failed (500)",
+    ]
+
+
+def test_send_all_async_retry_logs(monkeypatch):
+    import asyncio
+    from mailroom.send import send_all_async
+    call_count = 0
+    class FakeAsyncClient:
+        async def __aenter__(self) -> "FakeAsyncClient":
+            return self
+        async def __aexit__(self, *args: object) -> None:
+            pass
+        async def post(self, url: str, **kwargs: object) -> FakeResponse:
+            nonlocal call_count
+            call_count += 1
+            if call_count <= 2:
+                return FakeResponse(500, {"message": "Internal Server Error"})
+            return FakeResponse(200, {"id": "id-1"})
+    async def fake_sleep(s: float) -> None:
+        pass
+    monkeypatch.setattr(httpx, "AsyncClient", lambda: FakeAsyncClient())
+    monkeypatch.setattr(asyncio, "sleep", fake_sleep)
+    entries = [{"to": "a@example.com", "subject": "Test", "text": "Hi"}]
+    results = asyncio.run(send_all_async("http://localhost:4000", "re_practice", entries, 0.0, 5))
+    assert results[0][1].retries == [
+        "Retry 1 after 1s: The server failed (500)",
+        "Retry 2 after 2s: The server failed (500)",
+    ]
