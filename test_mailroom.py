@@ -1364,3 +1364,73 @@ def test_send_all_async_retry_logs(monkeypatch):
         "Retry 1 after 1s: The server failed (500)",
         "Retry 2 after 2s: The server failed (500)",
     ]
+
+
+def test_cli_send_one_prints_retry_lines(monkeypatch, capsys):
+    from mailroom.cli import main
+    call_count = 0
+    def fake_post(url, **kwargs):
+        nonlocal call_count
+        call_count += 1
+        if "/emails/" in url:
+            return FakeResponse(200, {"id": "abc-123", "status": "delivered", "created_at": "2026-12-07T00:00:00Z"})
+        if call_count <= 2:
+            return FakeResponse(500, {"message": "Internal Server Error"})
+        return FakeResponse(200, {"id": "abc-123"})
+    def fake_get(url, **kwargs):
+        return FakeResponse(200, {"id": "abc-123", "status": "delivered", "created_at": "2026-12-07T00:00:00Z"})
+    monkeypatch.setattr(httpx, "post", fake_post)
+    monkeypatch.setattr(httpx, "get", fake_get)
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    monkeypatch.setattr("sys.argv", ["mailroom", "send-one", "issues/issue-01.md", "--to", "test@example.com"])
+    main()
+    output = capsys.readouterr().out
+    lines = output.strip().split("\n")
+    assert lines[0] == "Retry 1 after 1s: The server failed (500)"
+    assert lines[1] == "Retry 2 after 2s: The server failed (500)"
+    assert lines[2] == "Status: 200"
+
+
+def test_cli_send_prints_retry_lines(monkeypatch, capsys):
+    from mailroom.cli import main
+    from mailroom.models import Subscriber
+    call_count = 0
+    class FakeSyncClient:
+        def __enter__(self) -> "FakeSyncClient":
+            return self
+        def __exit__(self, *args: object) -> None:
+            pass
+        def post(self, url: str, **kwargs: object) -> FakeResponse:
+            nonlocal call_count
+            call_count += 1
+            if call_count <= 2:
+                return FakeResponse(500, {"message": "Internal Server Error"})
+            return FakeResponse(200, {"id": "id-1"})
+    monkeypatch.setattr(httpx, "Client", lambda: FakeSyncClient())
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    one_sub = [Subscriber(first_name="Ali", last_name="Test", email="ali@example.com", group="Daily Drinkers", consent=True, signup_date="2026-10-01")]
+    monkeypatch.setattr("mailroom.cli.load_subscribers", lambda path: one_sub)
+    monkeypatch.setattr("sys.argv", ["mailroom", "send", "issues/issue-01.md", "--run-date", "2026-12-07"])
+    main()
+    output = capsys.readouterr().out
+    lines = output.strip().split("\n")
+    assert lines[0] == "Retry 1 after 1s: The server failed (500)"
+    assert lines[1] == "Retry 2 after 2s: The server failed (500)"
+    assert "ali@example.com -> id-1" in lines[2]
+
+
+def test_post_email_retry_log_429_reason(monkeypatch):
+    call_count = 0
+    def fake_post(url, **kwargs):
+        nonlocal call_count
+        call_count += 1
+        if call_count == 1:
+            return FakeResponse(429, {"message": "Rate limit exceeded"})
+        return FakeResponse(200, {"id": "abc-123"})
+    monkeypatch.setattr(httpx, "post", fake_post)
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    body, result = post_email("http://localhost:4000", "re_practice", {"to": "a@example.com", "subject": "Test", "text": "Hi"})
+    assert body is not None
+    assert result.retries == [
+        "Retry 1 after 1s: Too many requests (429)",
+    ]
