@@ -74,6 +74,12 @@ def check_subject_length(subject: str) -> str:
     return ""
 
 
+@dataclass
+class SendResult:
+    message: str
+    exit_code: int
+
+
 class PlanEntry(BaseModel):
     to: EmailStr
     subject: str

@@ -5,7 +5,7 @@ from datetime import date
 
 import httpx
 from mailroom.subscribers import load_subscribers, count_by_group, count_consented, subscribers_since, subscribers_from, import_subscribers, check_columns
-from mailroom.models import RowProblem
+from mailroom.models import RowProblem, SendResult
 from mailroom.dates import next_send_date
 from mailroom.checks import check_subject, check_issue, check_issue_lines
 from mailroom.issues import load_issue, parse_issue
@@ -19,6 +19,14 @@ class FakeResponse:
 
     def json(self) -> dict[str, str]:
         return self._body
+
+
+class FakeBadJsonResponse:
+    def __init__(self, status_code: int) -> None:
+        self.status_code = status_code
+
+    def json(self) -> dict[str, str]:
+        raise json.JSONDecodeError("bad json", "", 0)
 
 
 subscribers = load_subscribers("data/subscribers.csv")
@@ -799,29 +807,105 @@ def test_post_email_422(monkeypatch):
     def fake_post(url, headers, json):
         return FakeResponse(422, {"message": "Missing required field: subject"})
     monkeypatch.setattr(httpx, "post", fake_post)
-    body, error = post_email("http://localhost:4000", "re_practice", {"to": "a@example.com", "subject": "", "text": "Hi"})
-    assert error == "Server refused the email: Missing required field: subject"
+    body, result = post_email("http://localhost:4000", "re_practice", {"to": "a@example.com", "subject": "", "text": "Hi"})
+    assert result.message == "Server refused the email: Missing required field: subject"
+    assert result.exit_code == 1
 
 
 def test_get_email_404(monkeypatch):
     def fake_get(url, headers):
         return FakeResponse(404, {"message": "Email not found"})
     monkeypatch.setattr(httpx, "get", fake_get)
-    body, error = get_email("http://localhost:4000", "re_practice", "does-not-exist")
-    assert error == "Unknown email id: does-not-exist"
+    body, result = get_email("http://localhost:4000", "re_practice", "does-not-exist")
+    assert result.message == "Unknown email id: does-not-exist"
+    assert result.exit_code == 1
 
 
 def test_post_email_no_connection(monkeypatch):
     def fake_post(url, headers, json):
         raise httpx.ConnectError("connection refused")
     monkeypatch.setattr(httpx, "post", fake_post)
-    body, error = post_email("http://localhost:4000", "re_practice", {"to": "a@example.com", "subject": "Test", "text": "Hi"})
-    assert error == "The practice server is not running. Start it with: npx emulate@0.12.3 start --service resend"
+    body, result = post_email("http://localhost:4000", "re_practice", {"to": "a@example.com", "subject": "Test", "text": "Hi"})
+    assert result.message == "The practice server is not running. Start it with: npx emulate@0.12.3 start --service resend"
+    assert result.exit_code == 2
 
 
 def test_get_email_no_connection(monkeypatch):
     def fake_get(url, headers):
         raise httpx.ConnectError("connection refused")
     monkeypatch.setattr(httpx, "get", fake_get)
-    body, error = get_email("http://localhost:4000", "re_practice", "some-id")
-    assert error == "The practice server is not running. Start it with: npx emulate@0.12.3 start --service resend"
+    body, result = get_email("http://localhost:4000", "re_practice", "some-id")
+    assert result.message == "The practice server is not running. Start it with: npx emulate@0.12.3 start --service resend"
+    assert result.exit_code == 2
+
+
+def test_post_email_500(monkeypatch):
+    def fake_post(url, headers, json):
+        return FakeResponse(500, {"message": "Internal Server Error"})
+    monkeypatch.setattr(httpx, "post", fake_post)
+    body, result = post_email("http://localhost:4000", "re_practice", {"to": "a@example.com", "subject": "Test", "text": "Hi"})
+    assert result.message == "The server failed (500): Internal Server Error"
+    assert result.exit_code == 1
+
+
+def test_get_email_500(monkeypatch):
+    def fake_get(url, headers):
+        return FakeResponse(500, {"message": "Internal Server Error"})
+    monkeypatch.setattr(httpx, "get", fake_get)
+    body, result = get_email("http://localhost:4000", "re_practice", "some-id")
+    assert result.message == "The server failed (500): Internal Server Error"
+    assert result.exit_code == 1
+
+
+def test_post_email_400(monkeypatch):
+    def fake_post(url, headers, json):
+        return FakeResponse(400, {"message": "Bad Request"})
+    monkeypatch.setattr(httpx, "post", fake_post)
+    body, result = post_email("http://localhost:4000", "re_practice", {"to": "a@example.com", "subject": "Test", "text": "Hi"})
+    assert result.message == "Server refused the email (400): Bad Request"
+    assert result.exit_code == 1
+
+
+def test_get_email_401(monkeypatch):
+    def fake_get(url, headers):
+        return FakeResponse(401, {"message": "Unauthorized"})
+    monkeypatch.setattr(httpx, "get", fake_get)
+    body, result = get_email("http://localhost:4000", "re_practice", "some-id")
+    assert result.message == "Server refused the email (401): Unauthorized"
+    assert result.exit_code == 1
+
+
+def test_post_email_bad_json(monkeypatch):
+    def fake_post(url, headers, json):
+        return FakeBadJsonResponse(502)
+    monkeypatch.setattr(httpx, "post", fake_post)
+    body, result = post_email("http://localhost:4000", "re_practice", {"to": "a@example.com", "subject": "Test", "text": "Hi"})
+    assert result.message == "The server sent an answer Mailroom can't read (502)"
+    assert result.exit_code == 1
+
+
+def test_get_email_bad_json(monkeypatch):
+    def fake_get(url, headers):
+        return FakeBadJsonResponse(502)
+    monkeypatch.setattr(httpx, "get", fake_get)
+    body, result = get_email("http://localhost:4000", "re_practice", "some-id")
+    assert result.message == "The server sent an answer Mailroom can't read (502)"
+    assert result.exit_code == 1
+
+
+def test_post_email_timeout(monkeypatch):
+    def fake_post(url, headers, json):
+        raise httpx.TimeoutException("timed out")
+    monkeypatch.setattr(httpx, "post", fake_post)
+    body, result = post_email("http://localhost:4000", "re_practice", {"to": "a@example.com", "subject": "Test", "text": "Hi"})
+    assert result.message == "The server did not answer in time"
+    assert result.exit_code == 2
+
+
+def test_get_email_timeout(monkeypatch):
+    def fake_get(url, headers):
+        raise httpx.TimeoutException("timed out")
+    monkeypatch.setattr(httpx, "get", fake_get)
+    body, result = get_email("http://localhost:4000", "re_practice", "some-id")
+    assert result.message == "The server did not answer in time"
+    assert result.exit_code == 2

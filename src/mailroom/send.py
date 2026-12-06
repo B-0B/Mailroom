@@ -5,7 +5,7 @@ from urllib.parse import urlparse
 import httpx
 from pydantic import ValidationError
 
-from mailroom.models import Subscriber, Issue, Problem, Plan, PlanProblem
+from mailroom.models import Subscriber, Issue, Problem, Plan, PlanProblem, SendResult
 from mailroom.checks import check_issue_lines
 
 
@@ -101,7 +101,7 @@ def check_plan(path: str) -> tuple[int, list[PlanProblem]]:
 NOT_RUNNING = "The practice server is not running. Start it with: npx emulate@0.12.3 start --service resend"
 
 
-def post_email(api_url: str, api_key: str, email: dict[str, str]) -> tuple[dict[str, str], str]:
+def post_email(api_url: str, api_key: str, email: dict[str, str]) -> tuple[dict[str, str], SendResult]:
     try:
         response = httpx.post(
             api_url + "/emails",
@@ -109,25 +109,25 @@ def post_email(api_url: str, api_key: str, email: dict[str, str]) -> tuple[dict[
             json={"from": "onboarding@resend.dev", "to": email["to"], "subject": email["subject"], "text": email["text"]},
         )
     except httpx.ConnectError:
-        return {}, NOT_RUNNING
+        return {}, SendResult(message=NOT_RUNNING, exit_code=2)
     body = response.json()
     if response.status_code != 200:
-        return {}, "Server refused the email: " + body["message"]
-    return body, ""
+        return {}, SendResult(message="Server refused the email: " + body["message"], exit_code=1)
+    return body, SendResult(message="", exit_code=0)
 
 
-def get_email(api_url: str, api_key: str, email_id: str) -> tuple[dict[str, str], str]:
+def get_email(api_url: str, api_key: str, email_id: str) -> tuple[dict[str, str], SendResult]:
     try:
         response = httpx.get(
             api_url + "/emails/" + email_id,
             headers={"Authorization": "Bearer " + api_key},
         )
     except httpx.ConnectError:
-        return {}, NOT_RUNNING
+        return {}, SendResult(message=NOT_RUNNING, exit_code=2)
     body = response.json()
     if response.status_code == 404:
-        return {}, "Unknown email id: " + email_id
-    return body, ""
+        return {}, SendResult(message="Unknown email id: " + email_id, exit_code=1)
+    return body, SendResult(message="", exit_code=0)
 
 
 def write_plan(entries: list[dict[str, str]], run_date: str, outbox: str) -> None:

@@ -8,7 +8,7 @@ from mailroom.subscribers import load_subscribers, count_by_group, count_consent
 from mailroom.dates import next_send_date
 from mailroom.checks import check_issue_lines
 from mailroom.issues import load_issue
-from mailroom.send import check_and_write_plan, check_plan, read_plan_file, check_send_url, check_recipient, build_single_email, post_email, get_email, NOT_RUNNING
+from mailroom.send import check_and_write_plan, check_plan, read_plan_file, check_send_url, check_recipient, build_single_email, post_email, get_email
 
 
 def main() -> None:
@@ -177,20 +177,16 @@ def main() -> None:
                 print(f"Line {result.line}: {result.message}")
             sys.exit(1)
         email = build_single_email(issue, args.to, "14 Sample Street, Example City, EX 00000", "https://aqura.example/unsubscribe")
-        body, error = post_email(api_url, api_key, email)
-        if error != "":
-            print(error)
-            if error == NOT_RUNNING:
-                sys.exit(2)
-            sys.exit(1)
+        body, result = post_email(api_url, api_key, email)
+        if result.message != "":
+            print(result.message)
+            sys.exit(result.exit_code)
         print(f"Status: 200")
         print(f"ID: {body['id']}")
-        get_body, get_error = get_email(api_url, api_key, body["id"])
-        if get_error != "":
-            print(get_error)
-            if get_error == NOT_RUNNING:
-                sys.exit(2)
-            sys.exit(1)
+        get_body, get_result = get_email(api_url, api_key, body["id"])
+        if get_result.message != "":
+            print(get_result.message)
+            sys.exit(get_result.exit_code)
         print(f"Email status: {get_body['status']}")
         print(f"Created: {get_body['created_at']}")
     elif args.command == "status":
@@ -200,12 +196,10 @@ def main() -> None:
         if url_problem != "":
             print(url_problem)
             sys.exit(2)
-        body, error = get_email(api_url, api_key, args.id)
-        if error != "":
-            print(error)
-            if error == NOT_RUNNING:
-                sys.exit(2)
-            sys.exit(1)
+        body, result = get_email(api_url, api_key, args.id)
+        if result.message != "":
+            print(result.message)
+            sys.exit(result.exit_code)
         print(f"Status: {body['status']}")
         print(f"Created: {body['created_at']}")
 
