@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import json
 import os
 import time
@@ -21,6 +22,21 @@ def check_recipient(to: str) -> str:
     if not to.endswith("@example.com") and not to.endswith("@resend.dev"):
         return "Recipient must be at @example.com or @resend.dev"
     return ""
+
+
+RETRY_WAITS = [1, 2]
+
+
+def _should_retry(response: httpx.Response) -> bool:
+    if response.status_code == 429:
+        return True
+    if response.status_code >= 500:
+        return True
+    return False
+
+
+def make_idempotency_key(subject: str, to: str) -> str:
+    return hashlib.sha256((subject + ":" + to).encode()).hexdigest()
 
 
 def build_single_email(issue: Issue, to: str, company_address: str, unsubscribe_url: str) -> dict[str, str]:
@@ -135,15 +151,31 @@ def _handle_post_response(response: httpx.Response) -> tuple[PostEmailResponse |
 
 
 def post_email(api_url: str, api_key: str, email: dict[str, str]) -> tuple[PostEmailResponse | None, SendResult]:
-    try:
-        response = httpx.post(
-            api_url + "/emails",
-            headers={"Authorization": "Bearer " + api_key},
-            json={"from": "onboarding@resend.dev", "to": email["to"], "subject": email["subject"], "text": email["text"]},
-        )
-    except (httpx.ConnectError, httpx.TimeoutException) as exc:
-        return None, _network_error(exc)
-    return _handle_post_response(response)
+    key = make_idempotency_key(email["subject"], email["to"])
+    headers = {"Authorization": "Bearer " + api_key, "Idempotency-Key": key}
+    json_body = {"from": "onboarding@resend.dev", "to": email["to"], "subject": email["subject"], "text": email["text"]}
+    last_exc: httpx.ConnectError | httpx.TimeoutException | None = None
+    last_response: httpx.Response | None = None
+    for attempt in range(3):
+        try:
+            last_response = httpx.post(api_url + "/emails", headers=headers, json=json_body)
+            last_exc = None
+        except (httpx.ConnectError, httpx.TimeoutException) as exc:
+            last_exc = exc
+            last_response = None
+            if attempt < len(RETRY_WAITS):
+                time.sleep(RETRY_WAITS[attempt])
+                continue
+            break
+        if _should_retry(last_response) and attempt < len(RETRY_WAITS):
+            time.sleep(RETRY_WAITS[attempt])
+            continue
+        break
+    if last_exc is not None:
+        return None, _network_error(last_exc)
+    if last_response is not None:
+        return _handle_post_response(last_response)
+    return None, SendResult(message="Send failed", exit_code=1)
 
 
 def get_email(api_url: str, api_key: str, email_id: str) -> tuple[GetEmailResponse | None, SendResult]:
@@ -177,29 +209,59 @@ def send_all(api_url: str, api_key: str, entries: list[dict[str, str]], latency:
     with httpx.Client() as client:
         for entry in entries:
             time.sleep(latency)
-            try:
-                response = client.post(
-                    api_url + "/emails",
-                    headers={"Authorization": "Bearer " + api_key},
-                    json={"from": "onboarding@resend.dev", "to": entry["to"], "subject": entry["subject"], "text": entry["text"]},
-                )
-            except (httpx.ConnectError, httpx.TimeoutException) as exc:
-                results.append((None, _network_error(exc)))
-                continue
-            results.append(_handle_post_response(response))
+            key = make_idempotency_key(entry["subject"], entry["to"])
+            headers = {"Authorization": "Bearer " + api_key, "Idempotency-Key": key}
+            json_body = {"from": "onboarding@resend.dev", "to": entry["to"], "subject": entry["subject"], "text": entry["text"]}
+            last_exc: httpx.ConnectError | httpx.TimeoutException | None = None
+            last_response: httpx.Response | None = None
+            for attempt in range(3):
+                try:
+                    last_response = client.post(api_url + "/emails", headers=headers, json=json_body)
+                    last_exc = None
+                except (httpx.ConnectError, httpx.TimeoutException) as exc:
+                    last_exc = exc
+                    last_response = None
+                    if attempt < len(RETRY_WAITS):
+                        time.sleep(RETRY_WAITS[attempt])
+                        continue
+                    break
+                if _should_retry(last_response) and attempt < len(RETRY_WAITS):
+                    time.sleep(RETRY_WAITS[attempt])
+                    continue
+                break
+            if last_exc is not None:
+                results.append((None, _network_error(last_exc)))
+            elif last_response is not None:
+                results.append(_handle_post_response(last_response))
     return results
 
 
 async def post_email_async(client: httpx.AsyncClient, api_url: str, api_key: str, email: dict[str, str]) -> tuple[PostEmailResponse | None, SendResult]:
-    try:
-        response = await client.post(
-            api_url + "/emails",
-            headers={"Authorization": "Bearer " + api_key},
-            json={"from": "onboarding@resend.dev", "to": email["to"], "subject": email["subject"], "text": email["text"]},
-        )
-    except (httpx.ConnectError, httpx.TimeoutException) as exc:
-        return None, _network_error(exc)
-    return _handle_post_response(response)
+    key = make_idempotency_key(email["subject"], email["to"])
+    headers = {"Authorization": "Bearer " + api_key, "Idempotency-Key": key}
+    json_body = {"from": "onboarding@resend.dev", "to": email["to"], "subject": email["subject"], "text": email["text"]}
+    last_exc: httpx.ConnectError | httpx.TimeoutException | None = None
+    last_response: httpx.Response | None = None
+    for attempt in range(3):
+        try:
+            last_response = await client.post(api_url + "/emails", headers=headers, json=json_body)
+            last_exc = None
+        except (httpx.ConnectError, httpx.TimeoutException) as exc:
+            last_exc = exc
+            last_response = None
+            if attempt < len(RETRY_WAITS):
+                await asyncio.sleep(RETRY_WAITS[attempt])
+                continue
+            break
+        if _should_retry(last_response) and attempt < len(RETRY_WAITS):
+            await asyncio.sleep(RETRY_WAITS[attempt])
+            continue
+        break
+    if last_exc is not None:
+        return None, _network_error(last_exc)
+    if last_response is not None:
+        return _handle_post_response(last_response)
+    return None, SendResult(message="Send failed", exit_code=1)
 
 
 async def send_all_async(api_url: str, api_key: str, entries: list[dict[str, str]], latency: float, at_once: int) -> list[tuple[PostEmailResponse | None, SendResult]]:
