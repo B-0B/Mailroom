@@ -61,3 +61,4 @@ Step 14: JSON has no dates, so the run date is written as text in YYYY-MM-DD for
 Step 14 (Modify): --from-plan catches my hand-edited 60-character subject in entry 3 and reports it as too long.
 Step 15: For a good email the practice server answers with status code 200, and the body is a message saying whether the email was sent.
 Step 16: A send with no subject gets 422. Asking for an email id that doesn't exist gets 404. With the server switched off there is no status code.
+Step 17: With 0.3 seconds per request, sending to 24 subscribers one by one takes 24 x 0.3 = 7.2 seconds. Five at a time takes 24 / 5 = 4.8, so 5 rounds x 0.3 = 1.5 seconds.
