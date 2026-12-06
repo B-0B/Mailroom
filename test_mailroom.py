@@ -10,7 +10,7 @@ from mailroom.models import RowProblem, SendResult
 from mailroom.dates import next_send_date
 from mailroom.checks import check_subject, check_issue, check_issue_lines
 from mailroom.issues import load_issue, parse_issue
-from mailroom.send import build_plan, write_plan, check_and_write_plan, check_plan, read_plan_file, check_send_url, check_recipient, build_single_email, post_email, get_email, make_idempotency_key
+from mailroom.send import build_plan, write_plan, check_and_write_plan, check_plan, read_plan_file, check_send_url, check_recipient, build_single_email, post_email, get_email, make_idempotency_key, send_all
 
 
 class FakeResponse:
@@ -1258,8 +1258,10 @@ def test_send_all_async_retries_on_500(monkeypatch):
             if call_count <= 2:
                 return FakeResponse(500, {"message": "error"})
             return FakeResponse(200, {"id": "id-1"})
+    async def fake_sleep(s: float) -> None:
+        pass
     monkeypatch.setattr(httpx, "AsyncClient", lambda: FakeAsyncClient())
-    monkeypatch.setattr(asyncio, "sleep", lambda s: asyncio.coroutine(lambda: None)())
+    monkeypatch.setattr(asyncio, "sleep", fake_sleep)
     entries = [{"to": "a@example.com", "subject": "Test", "text": "Hi"}]
     results = asyncio.run(send_all_async("http://localhost:4000", "re_practice", entries, 0.0, 5))
     assert call_count == 3
@@ -1279,8 +1281,10 @@ def test_send_all_async_no_retry_on_422(monkeypatch):
             nonlocal call_count
             call_count += 1
             return FakeResponse(422, {"message": "Missing subject"})
+    async def fake_sleep(s: float) -> None:
+        pass
     monkeypatch.setattr(httpx, "AsyncClient", lambda: FakeAsyncClient())
-    monkeypatch.setattr(asyncio, "sleep", lambda s: asyncio.coroutine(lambda: None)())
+    monkeypatch.setattr(asyncio, "sleep", fake_sleep)
     entries = [{"to": "a@example.com", "subject": "Test", "text": "Hi"}]
     results = asyncio.run(send_all_async("http://localhost:4000", "re_practice", entries, 0.0, 5))
     assert call_count == 1

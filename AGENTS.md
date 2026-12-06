@@ -42,7 +42,7 @@
 - Answers from a server are outside data too.
 - Send with a limit on how many at once.
 - Retry only what can succeed later: no connection, timeout, 429, or 5xx. At most 3 tries with growing waits. Never retry other 4xx.
-- Every send has an idempotency key made from the subject and the recipient.
+- Every send has an idempotency key made from the issue and the recipient.
 
 ## How I learn
 
